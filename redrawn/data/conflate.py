@@ -17,6 +17,7 @@ match. Untagged OSM ways do not change anything.
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -60,6 +61,11 @@ def osm_lanes_per_direction(tags: dict) -> int | None:
 
 def _bearing(a, b) -> float:
     return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 180.0
+
+
+def _heading(a, b) -> float:
+    """Direction of travel from a to b, degrees 0-360."""
+    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 360.0
 
 
 def _along(geom: list, frac: float):
@@ -131,6 +137,35 @@ def apply_lanes(city: City, matches: dict[int, dict]) -> dict:
     city.network.version += 1
     return {"matched": len(matches), "with_lanes": tagged, "confirmed": confirmed,
             "changed": {f"{k} {a}->{b}": v for (k, a, b), v in sorted(changed.items())}}
+
+
+def osm_speed(tags: dict) -> float | None:
+    """Posted limit in km/h from an OSM maxspeed tag ("100", "80 km/h", "NZ:urban" = 50)."""
+    v = (tags.get("maxspeed") or "").strip().lower()
+    if v in ("nz:urban", "nz:urban_zone"):
+        return 50.0
+    m = re.match(r"(\d+)", v)
+    return float(m.group(1)) if m else None
+
+
+def apply_speeds(city: City, matches: dict[int, dict], kinds=("motorway", "trunk")) -> dict:
+    """Use OSM speed limits on state highways.
+
+    The council file's state highway speeds are unreliable outside the city
+    (the Waikato Expressway towards Tamahere is recorded as 50 km/h); NZTA's
+    limits are well mapped in OpenStreetMap.
+    """
+    changed = Counter()
+    for rid, tags in matches.items():
+        r = city.network.roads[rid]
+        s = osm_speed(tags)
+        if r.kind not in kinds or s is None or s == r.speed_kph:
+            continue
+        changed[(r.kind, int(r.speed_kph), int(s))] += 1
+        r.speed_kph = s
+        r.source = (r.source + ";" if r.source else "") + "speed:osm"
+    city.network.version += 1
+    return {f"{k} {a}->{b}": v for (k, a, b), v in sorted(changed.items())}
 
 
 def roundabouts(data: dict, xy=None) -> list[tuple[float, float, float]]:
@@ -229,11 +264,13 @@ def mark_extra_signals(city: City, pts, delay_s: float = 20.0, max_m: float = 40
 def conflate_osm(city: City, data: dict) -> dict:
     """All of the above, in order. Returns a summary for city.meta."""
     xy = _project(data)
-    lanes = apply_lanes(city, match_ways(city, data, xy))
+    matches = match_ways(city, data, xy)
+    lanes = apply_lanes(city, matches)
+    speeds = apply_speeds(city, matches)
     n_sig = mark_extra_signals(city, osm_signals(data, xy))
     rbs = roundabouts(data, xy)
     n_rb = mark_roundabouts(city, rbs)
-    return {"lanes": lanes, "extra_signals": n_sig, "roundabouts_osm": len(rbs), "roundabouts_marked": n_rb,
+    return {"lanes": lanes, "speeds": speeds, "extra_signals": n_sig, "roundabouts_osm": len(rbs), "roundabouts_marked": n_rb,
             "roundabout_junctions": sum(n.control == "roundabout" for n in city.network.nodes.values())}
 
 
@@ -431,3 +468,70 @@ def add_missing_roads(net, data: dict, area=None, xy=None, cover_m: float = 25.0
     net.version += 1
     return {"added_roads": added, "added_km": round(km / 1000, 1), "joins": attached, "carriageway_ends_joined": merged,
             "edge_links": linked}
+
+
+def repair_traps(net, link_m: float = 400.0, kinds=("motorway", "trunk", "arterial", "collector", "local"),
+                 max_angle: float = 70.0, rounds: int = 5) -> int:
+    """Link one-way dead ends back into the network.
+
+    Joining two data sets leaves some one-way carriageways ending where nothing
+    leads on (or starting where nothing leads in), so traffic could drive in
+    but never out. Each such end is linked, in its direction of travel, to the
+    nearest node within `link_m` that is properly connected (in the largest
+    strongly connected part of the drivable network). Returns links made.
+    """
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+
+    made = 0
+    for _ in range(rounds):
+        ids = sorted(net.nodes)
+        ix = {nid: k for k, nid in enumerate(ids)}
+        t, h, into, outof = [], [], {}, {}
+        for r in net.roads.values():
+            if not r.drive or r.kind == "connector":
+                continue
+            dirs = [(r.u, r.v)] if r.oneway else [(r.u, r.v), (r.v, r.u)]
+            for a, b in dirs:
+                t.append(ix[a]); h.append(ix[b])
+                outof.setdefault(a, []).append((r, b)); into.setdefault(b, []).append((r, a))
+        g = csr_matrix((np.ones(len(t)), (t, h)), shape=(len(ids), len(ids)))
+        _, lab = connected_components(g, directed=True, connection="strong")
+        main = np.bincount(lab).argmax()
+        good = [nid for nid in ids if lab[ix[nid]] == main]
+        if not good:
+            return made
+        tree = cKDTree([(net.nodes[nid].x, net.nodes[nid].y) for nid in good])
+        added = 0
+        for nid in ids:
+            if lab[ix[nid]] == main or net.nodes[nid].kind != "junction":
+                continue
+            dead_out, dead_in = nid in into and nid not in outof, nid in outof and nid not in into
+            if not (dead_out or dead_in):
+                continue
+            r, other = (into[nid] if dead_out else outof[nid])[0]
+            if r.kind not in kinds:
+                continue
+            n, o = net.nodes[nid], net.nodes[other]
+            heading = _heading((o.x, o.y), (n.x, n.y)) if dead_out else _heading((n.x, n.y), (o.x, o.y))
+            best = None
+            for k in tree.query_ball_point((n.x, n.y), link_m):
+                m = net.nodes[good[k]]
+                d = math.hypot(m.x - n.x, m.y - n.y)
+                if d < 1:
+                    continue
+                b = _heading((n.x, n.y), (m.x, m.y)) if dead_out else _heading((m.x, m.y), (n.x, n.y))
+                diff = abs(b - heading) % 360
+                if min(diff, 360 - diff) <= max_angle and (best is None or d < best[0]):
+                    best = (d, good[k])
+            if best is None:
+                continue
+            a, b = (nid, best[1]) if dead_out else (best[1], nid)
+            net.add_road(a, b, kind=r.kind, lanes=r.lanes, speed_kph=r.speed_kph, oneway=True,
+                         cap_per_lane=r.cap_per_lane, name=r.name, source="link:one-way dead end")
+            added += 1
+        made += added
+        if not added:
+            break
+    return made

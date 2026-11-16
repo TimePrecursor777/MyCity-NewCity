@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from ..core.city import City
-from ..data.hamilton import _same_road
+from ..data.hamilton import same_road
 from ..demand.gravity import HOURLY_PROFILE
 from ..sim.model import ModelRun
 
@@ -54,6 +54,7 @@ class CountMatch:
     geh: float = 0.0
     kind: str = ""
     holdout: bool = False
+    twin_id: int = -1     # the other carriageway of a divided road, if the site covers both
 
 
 @dataclass
@@ -146,7 +147,8 @@ def _dist_to_segments(pt, A, B):
     return np.hypot(*(pt - proj).T)
 
 
-def match_counts(city: City, counts: list[dict], max_m: float = 40.0) -> tuple[list[CountMatch], int]:
+def match_counts(city: City, counts: list[dict], max_m: float = 40.0,
+                 twin_m: float = 80.0) -> tuple[list[CountMatch], int]:
     A, B, R = _segments(city)
     roads = city.network.roads
     out, missed = [], 0
@@ -159,23 +161,35 @@ def match_counts(city: City, counts: list[dict], max_m: float = 40.0) -> tuple[l
             if d[k] > max_m:
                 break
             r = roads[int(R[k])]
-            if _same_road(c["road"], r.name):
+            if same_road(c["road"], r):
                 best = (d[k], r)
                 break
         if best is None:
             missed += 1
             continue
+        twin = -1
+        if best[1].oneway:
+            # divided road: find the other carriageway (same road, opposite direction, close by)
+            k0 = int(next(k for k in near if int(R[k]) == best[1].id))
+            v0 = B[k0] - A[k0]
+            for k in near:
+                if d[k] > twin_m:
+                    break
+                r = roads[int(R[k])]
+                if r.id != best[1].id and r.oneway and same_road(c["road"], r) and np.dot(B[k] - A[k], v0) < 0:
+                    twin = r.id
+                    break
         out.append(CountMatch(c["site"], c["road"], c["where"], c["direction"], c["adt"], c["year"],
-                              best[1].id, float(best[0]), kind=best[1].kind))
+                              best[1].id, float(best[0]), kind=best[1].kind, twin_id=twin))
     # hold out every second site (by site number) for validation
     for k, m in enumerate(sorted(out, key=lambda m: (m.site, m.direction))):
         m.holdout = (k % 2 == 1)
     return out, missed
 
 
-def _arc_flow(run: ModelRun, city: City, road_id: int, direction: str) -> float:
+def _arc_flow(run: ModelRun, city: City, road_id: int, direction: str, twin_id: int = -1) -> float:
     cn = run.cn
-    arcs = np.flatnonzero(cn.road_id == road_id)
+    arcs = np.flatnonzero(np.isin(cn.road_id, [road_id, twin_id] if twin_id >= 0 else [road_id]))
     flows = run.assignment.flow[arcs]
     if direction not in COMPASS or len(arcs) < 2:
         return float(flows.sum()) if direction not in COMPASS else float(flows.max())
@@ -217,7 +231,7 @@ def run_benchmark(city: City, run: ModelRun, counts: list[dict] | None = None, r
             count_matches, rep.unmatched_counts = match_counts(city, counts)
         for m in count_matches:
             m.observed_vph = m.adt * AM_PEAK_SHARE
-            m.modelled_vph = _arc_flow(run, city, m.road_id, m.direction)
+            m.modelled_vph = _arc_flow(run, city, m.road_id, m.direction, getattr(m, "twin_id", -1))
             m.geh = float(geh(m.modelled_vph, m.observed_vph))
         rep.counts = count_matches
         rep.summary["all"] = summarise_counts(count_matches)

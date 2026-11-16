@@ -51,6 +51,7 @@ class Road:
     speed_kph: float = 50.0
     oneway: bool = False
     name: str = ""
+    ref: str = ""                 # other name, e.g. "State Highway 23" for Massey Street
     drive: bool = True
     walk: bool = True
     protected: bool = False      # optimisers may not change it

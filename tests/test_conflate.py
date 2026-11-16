@@ -80,3 +80,30 @@ def test_through_traffic_between_far_gateways():
     assert abs(od[1, 2] - 50) < 1e-6 and abs(od[2, 1] - 50) < 1e-6
     assert abs(od[1].sum() - 100) < 1e-3                  # gateway still sends its counted traffic
     assert abs(od[:, 2].sum() - 100) < 1e-3               # and receives it
+
+
+def test_repair_traps_links_one_way_dead_end():
+    from redrawn.data.conflate import repair_traps
+    net = Network()
+    for x, y in [(0, 0), (500, 0), (1000, 0), (1100, 20), (1300, 0)]:
+        net.add_node(x, y)
+    net.add_road(0, 1, kind="arterial"); net.add_road(1, 2, kind="arterial"); net.add_road(2, 4, kind="arterial")
+    net.add_road(1, 3, kind="motorway", oneway=True)          # one-way carriageway that stops short
+    assert repair_traps(net) == 1
+    link = max(net.roads.values(), key=lambda r: r.id)
+    assert link.u == 3 and link.oneway and link.v == 4        # onward, in the direction of travel
+
+
+def test_reverse_share_keeps_total():
+    net = Network()
+    for x in (0, 3000):
+        net.add_node(x, 0)
+    net.add_road(0, 1, kind="arterial")
+    c = City("t", net)
+    c.zones[0] = Zone(0, "home", 0, 0, 1e6, population=1000, jobs=0)
+    c.zones[1] = Zone(1, "work", 3000, 0, 1e6, population=0, jobs=1000)
+    c.connect_zones(max_connectors=1)
+    cost = np.full((2, 2), 5.0)
+    one = GravityDemand(trip_rate=0.2, car_share=1.0).run(c, cost, [0, 1]).od
+    two = GravityDemand(trip_rate=0.2, car_share=1.0, reverse_share=0.25).run(c, cost, [0, 1]).od
+    assert abs(one.sum() - two.sum()) < 1e-6 and abs(two[1, 0] - 0.25 * one[0, 1]) < 1e-6

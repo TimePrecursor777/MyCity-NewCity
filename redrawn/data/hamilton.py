@@ -152,7 +152,29 @@ def build_network(raw: Path = RAW, buffer_m: float = 2500, snap_m: float = 1.0, 
         for m in members:
             node_of[m] = nid
 
+    # "Road Designation" segments repeat a real road to carry its state highway
+    # name (e.g. "State Highway 23" on top of Massey Street). Drop the copy where
+    # the real road is there, keeping the state highway speed limit if it has one.
+    real = {}
     for k, f in enumerate(segs):
+        if f["properties"].get("RoadNameClass") != "Road Designation":
+            real.setdefault(frozenset((node_of[2 * k], node_of[2 * k + 1])), k)
+    sh_speed, sh_ref, dropped = {}, {}, 0
+    for k, f in enumerate(segs):
+        p = f["properties"]
+        twin = real.get(frozenset((node_of[2 * k], node_of[2 * k + 1])))
+        if p.get("RoadNameClass") == "Road Designation" and twin is not None:
+            if "StateHighway" in (p.get("SpeedLimit") or ""):
+                sh_speed[twin] = _speed(p.get("SpeedLimit"))
+            sh_ref[twin] = p.get("RoadName") or ""
+            dropped += 1
+            segs[k] = None
+    if report is not None:
+        report["designation_copies_dropped"] = dropped
+
+    for k, f in enumerate(segs):
+        if f is None:
+            continue
         p = f["properties"]
         u, v = node_of[2 * k], node_of[2 * k + 1]
         if u == v:
@@ -165,16 +187,18 @@ def build_network(raw: Path = RAW, buffer_m: float = 2500, snap_m: float = 1.0, 
             mid = f["geometry"]["coordinates"][len(f["geometry"]["coordinates"]) // 2]
             if inside.contains(Point(mid)):
                 cls = newer     # council's 2026 road hierarchy rates this road higher than the 2018 file
-        posted = _speed(p.get("SpeedLimit"))
+        posted = sh_speed.get(k) or _speed(p.get("SpeedLimit"))
         # The Waikato Expressway is mostly labelled "State Highway 1" at 100+ km/h
         key = "Expressway" if ("Expressway" in name or (cls == "State Highway" and (posted or 0) >= 100)) else cls
         kind, lanes, cpl = LANES.get(key, LANES["Local Road"])
         speed = posted or {"motorway": 100, "trunk": 80}.get(kind, 50)
+        if kind == "motorway" and speed < 80:
+            speed = 100.0   # the council file records parts of the Expressway at 50 km/h (a placeholder)
         coords = f["geometry"]["coordinates"]
         geom = [[float(x), float(y)] for x, y in coords]
         length = sum(math.dist(a, b) for a, b in zip(geom[:-1], geom[1:]))
         net.add_road(u, v, kind=kind, lanes=lanes, speed_kph=speed, cap_per_lane=float(cpl),
-                     name=name, length_m=length, geom=geom, source=f"hcc:master_roads/{p.get('ID')}",
+                     name=name, ref=sh_ref.get(k, ""), length_m=length, geom=geom, source=f"hcc:master_roads/{p.get('ID')}",
                      protected=(kind == "motorway"))
     if osm is not None:
         # roads the council file predates, e.g. the Hamilton section of the Waikato Expressway (2022)
@@ -182,6 +206,10 @@ def build_network(raw: Path = RAW, buffer_m: float = 2500, snap_m: float = 1.0, 
         r = add_missing_roads(net, osm, area)
         if report is not None:
             report["added_from_osm"] = r
+    from .conflate import repair_traps
+    traps = repair_traps(net)
+    if report is not None:
+        report["one_way_dead_ends_linked"] = traps
     from .osm import _keep_largest_component
     _keep_largest_component(net)
     return net
@@ -278,7 +306,8 @@ def add_gateways(city: City, boundary=None, min_class=("motorway", "trunk", "art
     # main road continues further out from it.
     counted = defaultdict(list)
     for c in counts or []:
-        counted[_norm(c["road"])].append((c["x"], c["y"]))
+        for nm in {c["road"], c.get("sh_road") or c["road"]}:
+            counted[_norm(nm)].append((c["x"], c["y"]))
 
     def has_count_near(name, x, y):
         return any(math.dist((x, y), q) < 4000 for q in counted.get(_norm(name), []))
@@ -287,12 +316,21 @@ def add_gateways(city: City, boundary=None, min_class=("motorway", "trunk", "art
     for r in net.roads.values():
         if r.kind == "connector" or not r.drive:
             continue
-        if r.kind not in min_class and not has_count_near(r.name, net.nodes[r.u].x, net.nodes[r.u].y):
+        if not r.source.startswith("hcc:"):
+            continue     # added roads can stop where the OpenStreetMap extract does; the council file covers the area
+        if r.kind not in min_class and not any(has_count_near(nm, net.nodes[r.u].x, net.nodes[r.u].y) for nm in (r.name, r.ref) if nm):
             continue
         for end in (r.u, r.v):
             d = dist(end)
             if d < min_outside_m:
                 continue
+            main_here = [o for o in adj[end] if o.kind != "connector" and o.drive
+                         and (o.kind in min_class or _same_road(o.name, r.name))]
+            if len({o.v if o.u == end else o.u for o in main_here}) > 1:
+                continue     # a junction on a main road, not where it leaves the map
+            out_end = r.v if r.u == end else r.u
+            if dist(out_end) > d:
+                continue     # this road itself carries on further out
             further = any(o.id != r.id and o.kind != "connector" and (o.kind in min_class or _same_road(o.name, r.name))
                           and dist(o.u if o.v == end else o.v) > d for o in adj[end])
             if not further:
@@ -308,7 +346,8 @@ def add_gateways(city: City, boundary=None, min_class=("motorway", "trunk", "art
             if counts:
                 best = None
                 for c in counts:
-                    if _same_road(c["road"], r.name) and math.dist((c["x"], c["y"]), (nd.x, nd.y)) < 4000:
+                    if any(same_road(nm, r) for nm in (c["road"], c.get("sh_road")) if nm) and \
+                            math.dist((c["x"], c["y"]), (nd.x, nd.y)) < (5000 if r.kind in ("motorway", "trunk") else 4000):
                         dd = math.dist((c["x"], c["y"]), (nd.x, nd.y))
                         if best is None or dd < best[0]:
                             best = (dd, c)
@@ -333,6 +372,11 @@ def _norm(s: str) -> str:
     s = re.sub(r"\b(ROAD|RD|STREET|ST|DRIVE|DR|AVENUE|AVE|PLACE|PL|TERRACE|TCE|CRESCENT|CRES|WAY|LANE|LN)\b", "", s)
     s = s.replace("STATE HIGHWAY", "SH")
     return re.sub(r"[^A-Z0-9]", "", s)
+
+
+def same_road(name: str, road) -> bool:
+    """Does `name` refer to this road (by its name or its other name)?"""
+    return _same_road(name, road.name) or _same_road(name, getattr(road, "ref", ""))
 
 
 def _same_road(a: str, b: str) -> bool:

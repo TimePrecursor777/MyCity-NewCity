@@ -11,6 +11,7 @@ Fits a handful of physically meaningful parameters:
   signal      average delay (seconds) for traffic passing through a signalised intersection
   roundabout  average delay (seconds) for traffic passing through a roundabout
   through     share of state highway gateway traffic that passes through the city
+  reverse     share of the city's peak trips going the "wrong" way (work -> home etc.)
 
 Objective (lower is better), on CALIBRATION count sites only:
   mean of min(GEH, 20)  +  10 x median |travel time error|
@@ -39,6 +40,7 @@ PARAMS = {  # name: (start, low, high)
     "signal": (11.0, 0.0, 50.0),
     "roundabout": (6.0, 0.0, 30.0),
     "through": (0.3, 0.0, 0.8),
+    "reverse": (0.2, 0.0, 0.5),
 }
 URBAN = ("arterial", "collector", "local")
 
@@ -55,6 +57,8 @@ def demand_kw(p: dict) -> dict:
     kw = {"trip_rate": p["trips"], "car_share": 1.0, "beta": p["beta"]}
     if "through" in p:
         kw["through_share"] = p["through"]
+    if "reverse" in p:
+        kw["reverse_share"] = p["reverse"]
     return kw
 
 

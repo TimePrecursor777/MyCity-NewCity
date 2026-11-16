@@ -40,7 +40,7 @@ class GravityDemand:
 
     def __init__(self, trip_rate: float = 0.35, car_share: float = 0.82, beta: float = 0.08,
                  other_attraction: float = 0.25, iterations: int = 100, tol: float = 1e-6,
-                 through_share: float = 0.0, through_min_km: float = 8.0):
+                 through_share: float = 0.0, through_min_km: float = 8.0, reverse_share: float = 0.0):
         self.trip_rate = trip_rate               # peak-hour person trips per resident
         self.car_share = car_share               # share of those trips by car (driver)
         self.beta = beta                         # per minute
@@ -50,6 +50,10 @@ class GravityDemand:
         # (zone.code == "SH") is passing through to another gateway at least
         # `through_min_km` away, e.g. Auckland to Tauranga on the Waikato Expressway.
         self.through_share, self.through_min_km = through_share, through_min_km
+        # Not every peak trip runs home -> work: school drop-off returns, night-shift
+        # workers heading home and business trips go the other way. This share of
+        # the city's trips is turned round (total unchanged).
+        self.reverse_share = reverse_share
 
     def run(self, city: City, cost_min: np.ndarray, zone_ids: list[int]) -> DemandResult:
         zones = [city.zones[z] for z in zone_ids]
@@ -82,7 +86,10 @@ class GravityDemand:
                 b = b_new
                 break
             b = b_new
-        od = (a * P)[:, None] * (b * A)[None, :] * F + thru
+        od = (a * P)[:, None] * (b * A)[None, :] * F
+        if self.reverse_share > 0:
+            od = (1 - self.reverse_share) * od + self.reverse_share * od.T
+        od = od + thru
         note = f"{od.sum():,.0f} car trips in the peak hour between {len(P)} zones"
         if thru.any():
             note += f", of which {thru.sum():,.0f} pass through"
