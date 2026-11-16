@@ -1,0 +1,621 @@
+site,road,where,direction,adt,year,road_id,match_m,observed_vph,modelled_vph,geh,kind,holdout
+62,RIVER ROAD,205m north of Fairfield Bridge,Both,17000.0,2023,6513,0.0,1484.26,966.53,14.79,arterial,True
+67,NORTON ROAD,Under the Railway Underpass,Both,15100.0,2023,3044,0.0,1318.38,1214.79,2.91,arterial,False
+70E,MILL STREET,Between Seddon Rd and Tristram St,East,9800.0,2023,3069,7.1,855.63,858.86,0.11,arterial,False
+72,ULSTER STREET,103m south of Mill St,North,5500.0,2023,479,5.0,480.2,33.16,27.9,local,True
+73,ULSTER STREET,103m south of Mill St,South,5800.0,2023,479,5.0,506.4,441.26,2.99,local,False
+75,VICTORIA STREET,103m south of Mill St,North,4800.0,2023,3154,5.0,419.09,49.1,24.18,local,False
+76,VICTORIA STREET,103m south of Mill St,South,5300.0,2023,3154,5.0,462.74,962.08,18.71,local,True
+177E,WAIRERE DRIVE,West side of Pukete Bridge,East,17600.0,2023,6802,10.0,1536.65,1186.52,9.49,arterial,True
+209,ROSTREVOR STREET,Between Norton Rd RAB and Tristram St,Both,7100.0,2023,117,0.0,619.9,818.46,7.4,collector,False
+212,HILL STREET,Between Tristram St and Ruakiwi Rd,Both,900.0,2023,554,0.0,78.58,155.43,7.11,local,False
+234,WAIRERE DRIVE,128m east of Wairere Dr/Hukanui Rd RAB,Both,22500.0,2023,6782,0.0,1964.47,2123.69,3.52,arterial,False
+239,LAKE CRESCENT,Between Ohaupo Rd and Pembroke St,Both,11600.0,2023,4589,0.0,1012.79,894.18,3.84,arterial,False
+247,PEMBROKE STREET,100m south of Tristram St/Thackery St/Pembroke St RAB,Both,8900.0,2023,6170,0.05,777.06,562.64,8.28,arterial,True
+254S,RESOLUTION DRIVE,115m north of Resolution Dr/Thomas Rd RAB,South,8500.0,2023,1918,14.58,742.13,1194.93,14.55,arterial,True
+299,TUHIKARAMEA ROAD,Between the Temple entrance and Collins Rd,Both,6400.0,2023,3091,0.0,558.78,751.08,7.51,arterial,True
+300,GORDONTON ROAD,Between Thomas Rd and Borman Rd,Both,5800.0,2023,6827,0.0,506.4,738.74,9.31,arterial,False
+301,AVALON DRIVE,Between Avalon Dr/Mangaharakeke Dr/Crawford St RAB and Rotokauri Rd,Both,12800.0,2023,4505,0.0,1117.56,1873.4,19.55,arterial,True
+303,KAREWA PLACE,250m north of Wairere Dr,Both,5700.0,2023,463,0.0,497.66,9.92,30.62,collector,True
+304,KAY ROAD,150m east of Osborne Rd,Both,600.0,2023,6613,0.0,52.39,863.08,37.89,collector,False
+307,HORSHAM DOWNS ROAD,197m north of Thomas Rd,Both,7400.0,2023,6104,0.0,646.09,815.09,6.25,arterial,True
+308,PUKETE ROAD,160m south of Millthorpe Cres,Both,2000.0,2023,734,0.0,174.62,209.73,2.53,collector,False
+14,TE RAPA ROAD,150m north of Pukete Rd & 220m south of Fonterra Underpass,Both,14600.0,2023,1407,0.0,1274.72,1089.88,5.38,arterial,False
+221,CLARENCE STREET,Between Tristram St and Pembroke St,Both,3200.0,2023,3252,0.0,279.39,13.71,21.95,local,True
+5,HORSHAM DOWNS ROAD,At City Boundary - Horsham Downs Rd and Kay Road Intersection ,Both,1200.0,2023,6117,0.0,104.77,536.04,24.09,arterial,True
+188N,RESOLUTION DRIVE,500m north of Wairere Dr/Resolution Dr RAB,North,10600.0,2023,1909,12.22,925.48,843.05,2.77,arterial,True
+149,COLLINS ROAD,East of Railway Crossing,Both,3200.0,2023,1612,0.0,279.39,362.29,4.63,collector,True
+203,TE KOWHAI ROAD,At City Boundary - 81m east of Exelby Rd,Both,5400.0,2023,111,0.01,471.47,668.49,8.25,trunk,True
+1,ULSTER STREET,In Gully at edge of Park east of Golf Driving Range,Both,19800.0,2023,486,0.0,1728.73,1857.75,3.05,arterial,False
+8,GORDONTON ROAD,30m south of Greenhill Rd,Both,14400.0,2023,6820,0.0,1257.26,1334.2,2.14,arterial,True
+70W,MILL STREET,Between Seddon Rd and Tristram St,West,10400.0,2023,3069,7.1,908.02,1044.55,4.37,arterial,True
+97,WAIRERE DRIVE,On Railway overbridge,Both,22700.0,2023,6760,0.0,1981.93,2984.85,20.13,arterial,False
+80,WILLOUGHBY STREET,Between Mill St and Liverpool St,Both,10600.0,2023,5708,0.0,925.48,359.04,22.35,arterial,False
+89,CAMBRIDGE ROAD,200m west of Wairere Dr,East,5600.0,2023,574,5.0,488.93,919.53,16.23,trunk,False
+90,CAMBRIDGE ROAD,200m west of Wairere Dr,West,5300.0,2023,574,5.0,462.74,1258.49,27.13,trunk,False
+110,ANGLESEA STREET,Between Knox St and Clarence St,Both,10800.0,2023,3947,0.0,942.94,1067.87,3.94,arterial,False
+124,NORTON ROAD,Between Norton Rd RAB and Tristram St - opposite Founders Theatre,Both,7900.0,2023,3027,0.0,689.75,911.63,7.84,arterial,True
+132,TUHIKARAMEA ROAD,227m south of Pygmalion Pl,Both,8500.0,2023,3093,0.0,742.13,1120.16,12.39,arterial,False
+142,KILLARNEY ROAD,197m west of  Greenwood St,Both,14600.0,2023,309,0.0,1274.72,909.75,11.04,arterial,True
+151,MATANGI ROAD,100m south of Morrinsville Road,Both,4800.0,2023,3482,0.0,419.09,583.63,7.35,local,False
+152,ROTOKAURI ROAD,89m east of Brymer Rd,Both,2200.0,2023,6310,0.0,192.08,222.3,2.1,local,True
+154,RIVER ROAD,155m south of Kay Rd,Both,3300.0,2023,6585,0.0,288.12,592.48,14.5,arterial,False
+166,TE KOWHAI ROAD,West side of Railway Crossing,Both,10000.0,2023,6699,0.0,873.1,193.69,29.42,arterial,True
+173,TRISTRAM STREET,North of Clarence St - south of Carpark entrance,North,9300.0,2023,750,4.99,811.98,1177.74,11.6,arterial,True
+174,TRISTRAM STREET,North of Clarence St - south of Carpark exit,South,9300.0,2023,750,4.99,811.98,449.99,14.41,arterial,False
+177W,WAIRERE DRIVE,West side of Pukete Bridge,West,18500.0,2023,6802,10.0,1615.23,2645.7,22.33,arterial,False
+188S,RESOLUTION DRIVE,500m north of Wairere Dr/Resolution Dr RAB,South,10000.0,2023,1909,12.22,873.1,1221.05,10.75,arterial,False
+216,PUKETAHA ROAD,190m east of Gordonton Rd,Both,4900.0,2023,3064,0.0,427.82,182.78,14.02,local,False
+254N,RESOLUTION DRIVE,115m north of Resolution Dr/Thomas Rd RAB,North,8500.0,2023,1918,14.58,742.13,888.34,5.12,arterial,False
+255,PARDOA BOULEVARD,Between Gordonton Rd/Wairere Dr RAB and Hatric Rd,East,7000.0,2023,330,7.5,611.17,27.43,32.67,arterial,False
+256,PARDOA BOULEVARD,Between Gordonton Rd/Wairere Dr RAB and Hatric Rd,West,7100.0,2023,330,7.5,619.9,35.41,32.29,arterial,True
+257,RESOLUTION DRIVE ,Between Resolution Rd/Discovery Rd/Farringdon Ave RAB and ResolutionDr/Borman Rd RAB,North,7000.0,2023,1915,15.2,611.17,319.37,13.53,arterial,False
+258,RESOLUTION DRIVE ,Between Resolution Rd/Discovery Rd/Farringdon Ave RAB and ResolutionDr/Borman Rd RAB,South,6800.0,2023,1917,15.26,593.71,617.24,0.96,arterial,True
+263,BORMAN ROAD,130m east of Horsham Downs Rd,Both,5000.0,2022,6990,0.02,436.55,846.89,16.2,arterial,False
+264,NORTH CITY ROAD,100m south of Kay Rd,Both,1400.0,2022,6945,0.25,122.23,332.64,13.95,collector,True
+265,BORMAN ROAD,100m east of Maia Pl,Both,3500.0,2023,6994,0.0,305.58,164.53,9.2,arterial,False
+270,RIVER ROAD,100m south of Brywood Rise,Both,7200.0,2023,6554,0.0,628.63,751.97,4.69,arterial,False
+271,ARTHUR PORTER DRIVE,500m north of Wairere Dr,Both,8500.0,2023,6689,0.0,742.13,304.67,19.12,local,True
+272,ARTHUR PORTER DRIVE,175m north of Arthur Porter Dr/Te Kowhai Rd East RAB,North,2600.0,2023,6694,3.24,227.01,0.57,21.23,local,False
+273,ARTHUR PORTER DRIVE,175m north of Arthur Porter Dr/Te Kowhai Rd East RAB,South,2900.0,2023,6694,10.76,253.2,244.5,0.55,local,True
+274,WAIRERE DRIVE,Under Carrs Rd overbridge,North,8900.0,2023,6771,11.47,777.06,1157.6,12.24,arterial,False
+275,WAIRERE DRIVE,Under Carrs Rd overbridge,South,8200.0,2023,6771,14.95,715.94,1733.43,29.07,arterial,True
+276,WAIRERE DRIVE,200m south of Clyde St,Both,9600.0,2023,6744,0.0,838.17,2057.81,32.05,arterial,False
+42,TE RAPA ROAD,140m south of Te Rapa Rd/Sunshine Ave/Bryant Rd RAB,North,13900.0,2023,1392,7.5,1213.6,546.36,22.49,arterial,True
+43,TE RAPA ROAD,140m south of Te Rapa Rd/Sunshine Ave/Bryant Rd RAB,South,14900.0,2023,1392,7.5,1300.91,354.59,32.89,arterial,False
+163,PUKETE ROAD,24m north of Pohutukawa Dr,Both,5500.0,2023,7229,0.0,480.2,177.12,16.72,collector,True
+313,LONDON STREET,Between Harwood St and Anglesea St,Both,5000.0,2023,4689,0.01,436.55,536.38,4.53,local,True
+155,RUAKURA ROAD,100m east of Silverdale Rd,Both,7000.0,2019,150,0.0,611.17,243.03,17.81,arterial,True
+84,SILVERDALE ROAD,285m south of Ruakura Rd RAB,Both,12100.0,2019,2675,0.0,1056.45,618.83,15.12,collector,True
+40,TE RAPA ROAD,120m north of Te Rapa Rd/Sunshine Ave/Bryant Rd RAB,North,15600.0,2023,1393,7.5,1362.03,722.13,19.82,arterial,True
+41,TE RAPA ROAD,120m north of Te Rapa Rd/Sunshine Ave/Bryant Rd RAB,South,16100.0,2023,1393,7.5,1405.69,284.19,38.58,arterial,False
+183,HORSHAM DOWNS ROAD,130m south of Thomas Rd/Horsham Downs Rd RAB,Both,12500.0,2023,6102,0.0,1091.37,777.09,10.28,arterial,False
+95,CLYDE STREET,140m west of Page Pl,Both,14000.0,2023,1900,0.02,1222.34,997.89,6.74,collector,False
+233,THOMAS ROAD,Signalised Pedestrain Crossing between Te Manatu Dr and Gordon Davies Ln,Both,11600.0,2023,6209,0.0,1012.79,543.35,16.83,arterial,True
+249,CHURCH ROAD,East of Church Rd/Maui St Signalised Intersection,Both,6700.0,2023,1663,0.0,584.97,321.01,12.4,trunk,True
+455,VICTORIA BRIDGE (ANZAC PARADE),75m east of Victoria St (refer SITE 28),Both,25500.0,2023,32,0.0,2226.4,1749.79,10.69,arterial,False
+457,GALLOWAY STREET,Between Naylor St and Findlay St,Both,5400.0,2023,2453,0.0,471.47,906.15,16.56,arterial,False
+458,NAYLOR STREET,East of Galloway St/Naylor St Signalised Intersection,Both,7300.0,2023,4947,0.0,637.36,611.97,1.02,collector,True
+456,PUKETE ROAD,"Signalised  Pedestrian Crossing Between Sherwood Dr and Cullimore St, outside School",Both,7500.0,2023,728,0.0,654.82,551.44,4.21,collector,True
+39N,TE RAPA ROAD,South of Eagle/The Base,North,16400.0,2023,1398,7.4,1431.88,512.61,29.48,arterial,False
+39S,TE RAPA ROAD,South of Eagle/The Base,South,17000.0,2023,1398,8.75,1484.26,332.18,38.23,arterial,True
+460,MOONLIGHT DRIVE,South of Borman Rd,Both,5500.0,2023,3274,0.0,480.2,291.98,9.58,collector,False
+459,BORMAN ROAD,East of Moonlight Dr,Both,5100.0,2023,6986,0.0,445.28,316.4,6.6,arterial,False
+133,OHAUPO ROAD (SH3),Pedestrian crossing Between Mahoe St and Normandy Ave,North,11500.0,2023,7051,6.18,1004.06,947.5,1.81,trunk,True
+144,NORMANDY AVENUE,Signalised Pedestrian Crossing east of Ohaupo Rd/Normandy Ave RAB,West,8500.0,2023,5912,6.09,742.13,534.27,8.23,trunk,True
+7,CLARKIN ROAD,Between McNichol St and Golden Pl,Both,6200.0,2023,5893,0.0,541.32,423.88,5.35,arterial,True
+15,FIFTH AVENUE,170m west of John St,Both,15100.0,2023,237,0.0,1318.38,1277.78,1.13,arterial,False
+17,HUKANUI ROAD,Between Kensington Pl and Peachgrove Rd/Clarkin Rd/Snell Dr RAB,North,7300.0,2023,770,5.0,637.36,180.03,22.62,arterial,True
+18,HUKANUI ROAD,Between Kensington Pl and Peachgrove Rd/Clarkin Rd/Snell Dr RAB,South,7600.0,2023,770,5.0,663.55,399.68,11.44,arterial,False
+19,CLARKIN ROAD,Signalised Pedestrian Crossing,Both,8200.0,2023,5895,0.0,715.94,478.11,9.73,arterial,False
+27,FAIRFIELD BRIDGE ,Victoria St and Fairfield Bridge Signalised Intersection,Both,19700.0,2023,100,0.0,1720.0,2181.86,10.46,arterial,True
+29,CLAUDELANDS BRIDGE,On Bridge,Both,8100.0,2023,1585,0.0,707.21,1891.82,32.86,arterial,False
+37,PUKETE ROAD,Wairere Dr and Pukete Rd Signalised Intersection - Northern side,Both,9000.0,2023,730,0.0,785.79,725.02,2.21,collector,True
+35,VICTORIA STREET,Between Collingwood and Hood,North,4800.0,2023,3143,5.0,419.09,133.6,17.17,local,True
+36,VICTORIA STREET,Between Collingwood and Hood,South,6100.0,2023,3140,5.0,532.59,23.5,30.53,local,False
+88,WHATAWHATA ROAD,Signalised Pedestrian Crossing west of RAB - outside shopping centre,Both,14400.0,2023,6385,0.0,1257.26,961.19,8.89,trunk,True
+101,GREY STREET,Signalised Pedestrian Crossing Between Clyde and Cook,Both,16000.0,2023,4281,0.0,1396.95,937.67,13.44,arterial,True
+115,HOOD STREET,Between Anglesea St and Victoria St,Both,4700.0,2023,4399,0.09,410.36,215.17,11.04,local,False
+117,PEMBROKE STREET,Between Tidd St and Selwyn St,Both,16000.0,2023,6165,0.0,1396.95,1177.14,6.13,arterial,False
+281,OHAUPO ROAD (SH3),Between Kahikatea and Beatty,Both,24800.0,2023,7062,0.0,2165.28,1565.57,13.89,trunk,True
+134,OHAUPO ROAD (SH3),Pedestrian crossing Between Mahoe St and Normandy Ave,South,10500.0,2023,5971,6.18,916.75,264.29,26.85,trunk,False
+136,OHAUPO ROAD (SH3),Between Collins Rd and Ohaupo Rd/Tomin Rd RAB,Both,24700.0,2023,5987,0.0,2156.55,1808.08,7.83,trunk,False
+143,NORMANDY AVENUE,Signalised Pedestrian Crossing east of Ohaupo Rd/Normandy Ave RAB,East,6900.0,2023,5912,6.48,602.44,749.75,5.67,trunk,False
+165,OHAUPO ROAD (SH3),Signalised Pedestrian Crossing Between Lambert Crt and Garden Heights,Both,17700.0,2023,5962,0.0,1545.38,1260.75,7.6,trunk,False
+171,HALL STREET,West of Hall St/Lake Rd Signalised Intersection,East,9000.0,2023,4292,7.12,785.79,764.5,0.76,arterial,True
+172,HALL STREET,East of Hall St/Kent St Signalised Intersection,West,8900.0,2023,4290,6.91,777.06,829.96,1.87,arterial,False
+178W,WAIRERE DRIVE,150m east of Te Rapa Rd,West,13800.0,2023,6764,11.07,1204.87,1566.17,9.71,arterial,False
+184W,WAIRERE DRIVE,Between River Rd and Resolution Dr,West,18500.0,2023,6797,10.0,1615.23,1665.92,1.25,arterial,False
+314,MASSEY STREET,Between Takahe St and Lincoln St/Greenwood St,Both,14800.0,2023,547,0.0,1292.18,962.8,9.81,trunk,False
+315,LINCOLN STREET,Between West St and Massey St,Both,23300.0,2023,1786,0.0,2034.31,2322.13,6.17,trunk,True
+316,KENT STREET,Between Hall St and Rawhiti St,Both,3100.0,2023,4554,0.0,270.66,175.55,6.37,local,False
+317,LAKE ROAD,Between Hall St and Rawhiti St,Both,6900.0,2023,4603,0.0,602.44,259.1,16.54,arterial,True
+318,NORTON ROAD,Between Hall St/Mill St and Sloper Ave,Both,12900.0,2023,3038,0.0,1126.29,878.5,7.83,arterial,False
+319,MILL STREET,Between Norton Rd and Seddon Rd,Both,18400.0,2023,3067,0.0,1606.5,1637.49,0.77,arterial,True
+320,NORTON ROAD,Between Commerce St/Old Mill St and Norton Rd RAB,Both,12700.0,2023,3029,0.0,1108.83,987.08,3.76,arterial,True
+321,ANGLESEA STREET,Between Collingwood St and Hood St,Both,11200.0,2023,3956,0.0,977.87,1110.38,4.1,arterial,False
+322,ANGLESEA STREET,Between underground carpark entrance and Collingwood St,Both,14200.0,2023,3948,0.0,1239.8,907.28,10.15,arterial,True
+323,ANGLESEA STREET,Between Ward St and underground carpark entrance,Both,12200.0,2023,3950,0.0,1065.18,881.11,5.9,arterial,False
+324,WARD STREET,Between Tristram St and Anglesea St,Both,4100.0,2023,3259,0.0,357.97,303.45,3.0,collector,True
+325,BRYCE STREET,Between Tristram St and Anglesea St,Both,8600.0,2023,5785,0.0,750.86,127.17,29.77,local,False
+326,ANGLESEA STREET,Between Rostrevor St and London St,Both,8500.0,2023,3953,0.0,742.13,441.09,12.38,arterial,True
+327,LONDON STREET,Between Tristram St and Anglesea St,Both,4400.0,2023,4688,0.0,384.16,626.27,10.77,local,False
+328,ANGLESEA STREET,Between Liverpool St and Rostrevor St,Both,9200.0,2023,3951,0.0,803.25,448.7,14.17,arterial,True
+329,ROSTREVOR STREET,Between Vialou St and Anglesea St,Both,4500.0,2023,123,0.0,392.89,40.27,23.96,collector,False
+330,MILL STREET,Between Willoughby St and Tristram St,Both,25000.0,2023,3075,0.0,2182.74,2048.33,2.92,arterial,False
+331,ULSTER STREET,Between Abbotsford St and Mill St,Both,18300.0,2023,480,0.0,1597.77,1780.63,4.45,arterial,True
+332,MILL STREET,Between Victoria St and Ulster St,Both,20600.0,2023,3072,0.0,1798.58,2073.06,6.24,arterial,False
+333,VICTORIA STREET,Between Mill Lane and Mill St,Both,11200.0,2023,3155,0.0,977.87,342.08,24.75,arterial,True
+334,OHAUPO ROAD,Between Pembroke St and Kahikatea Dr,Both,18100.0,2023,5982,0.0,1580.3,1647.95,1.68,arterial,False
+335,KAHIKATEA DRIVE,Between Tawa St and Ohaupo Rd,Both,26700.0,2023,3510,0.0,2331.17,2755.2,8.41,trunk,True
+336,LORNE STREET,Between Kahikatea Dr and Normandy Ave,Both,14300.0,2023,6077,0.0,1248.53,2061.25,19.98,trunk,False
+337,HEAPHY TERRACE,At Railway Crossing,Both,12500.0,2023,508,0.0,1091.37,1337.34,7.06,arterial,True
+338,GREY STREET,Between Claudelands Rd and Te Aroha St,Both,13400.0,2023,4277,0.0,1169.95,912.5,7.98,arterial,False
+339,CLAUDELANDS ROAD,Between Claudelands Bridge and Grey St,Both,8800.0,2023,1587,0.0,768.32,509.37,10.25,arterial,True
+340,CLAUDELANDS ROAD,Between Grey St and Palmer St,Both,2400.0,2023,1593,0.0,209.54,345.56,8.16,local,True
+341,VICTORIA STREET,Between Bryce St and Claudelands Rd,Both,18100.0,2023,3145,0.0,1580.3,1148.57,11.69,local,False
+342,VICTORIA STREET,Between Claudelands Rd and Ward St,Both,14300.0,2023,3152,0.0,1248.53,773.93,14.92,local,True
+343,TISDALL STREET,Between Anzac Parade and Radnor St,Both,2500.0,2023,5548,0.0,218.27,491.86,14.52,local,False
+344,VICTORIA STREET,Between Rostrevor St and London St,Both,15600.0,2023,3151,0.0,1362.03,693.63,20.85,local,True
+345,PEACHGROVE ROAD,Between Te Aroha St/Ruakura Rd and Bains Ave,Both,8300.0,2023,6872,0.0,724.67,607.77,4.53,arterial,False
+346,RUAKURA ROAD,Between Peachgrove Rd and Emmadale Ln,Both,13700.0,2023,148,0.0,1196.14,1229.46,0.96,arterial,True
+347,TRISTRAM STREET,Between Ward St and Nisbet St,Both,16800.0,2023,766,0.0,1466.8,1652.17,4.69,arterial,False
+348,TRISTRAM STREET,Between London St and Bryce St,Both,13600.0,2023,760,0.0,1187.41,1354.38,4.68,arterial,True
+349,PEACHGROVE ROAD,Between Wilson St and Clyde St,Both,6400.0,2023,6864,0.0,558.78,718.51,6.32,arterial,False
+350,CLYDE STREET,Between Nixon St/Kelvin Pl and Peachgrove Rd/Galloway St,Both,11100.0,2023,1903,0.0,969.14,741.88,7.77,arterial,False
+351,CLYDE STREET,Between Peachgrove Rd/Galloway St and Pinfold Ave,Both,11500.0,2023,1898,0.0,1004.06,654.05,12.16,arterial,True
+352,TE RAPA ROAD,North of Wairere Dr (NB),North,20200.0,2023,1423,12.17,1763.65,512.61,37.08,arterial,False
+353,TE RAPA ROAD,North of Wairere Dr (SB),South,17100.0,2023,1423,12.17,1492.99,332.18,38.43,arterial,True
+354,TE RAPA ROAD,South of Wairere Dr (NB),North,13200.0,2023,1395,7.91,1152.49,564.62,20.06,arterial,False
+355,TE RAPA ROAD,South of Wairere Dr (SB),South,17600.0,2023,1395,7.91,1536.65,1070.55,12.91,arterial,True
+356,SELWYN STREET,Between Pembroke St and Horne St,Both,2800.0,2023,5365,0.0,244.47,177.15,4.64,local,False
+357,NORMANDY AVENUE,Between Cobham Dr and Lorne St (NB),North,14300.0,2023,5915,5.02,1248.53,1697.47,11.7,trunk,True
+358,NORMANDY AVENUE,Between Cobham Dr and Lorne St (SB),South,15100.0,2023,5915,7.8,1318.38,1856.47,13.51,trunk,False
+359,NORMANDY AVENUE,Between Lorne St and Bader St (NB),North,10300.0,2023,5917,7.75,899.29,1326.38,12.8,trunk,True
+360,NORMANDY AVENUE,Between Lorne St and Bader  St (SB),South,11300.0,2023,5917,6.22,986.6,644.38,11.98,trunk,True
+361,COBHAM DRIVE,East of Normandy Ave (EB),East,14200.0,2023,6352,8.78,1239.8,1329.29,2.5,trunk,False
+362,COBHAM DRIVE,East of Normandy Ave (WB),West,14200.0,2023,6352,6.47,1239.8,2618.28,31.39,trunk,True
+363,TE RAPA ROAD,South of Home Straight intersection (NB),North,14500.0,2023,1386,9.69,1265.99,483.24,26.47,arterial,False
+364,TE RAPA ROAD,North of Home Straight intersection (SB),South,13400.0,2023,1387,10.28,1169.95,351.91,29.66,arterial,True
+365,TE RAPA ROAD,Between Home Straight and Garnett Ave/Vardon Rd (NB),North,14800.0,2023,1389,8.09,1292.18,483.18,27.15,arterial,False
+366,TE RAPA ROAD,Between Home Straight and Garnett Ave/Vardon Rd (SB),South,15000.0,2023,1389,8.09,1309.64,376.96,32.12,arterial,True
+367,TE RAPA ROAD,Between Garnett Ave/Vardon Rd and Garrick Pl (NB),North,13400.0,2023,1391,6.6,1169.95,1121.45,1.43,arterial,False
+368,TE RAPA ROAD,Between Garnett Ave/Vardon Rd and Garrick Pl (SB),South,14200.0,2023,1391,6.6,1239.8,407.91,28.98,arterial,True
+369,GARNETT AVENUE,Between Te Rapa Rd and Garnett Ave/Minogue Dr/Ken Browne Dr RAB,Both,6400.0,2023,3639,0.0,558.78,848.75,10.93,local,False
+370,TE RAPA ROAD,South of Pukete Rd (NB),North,14100.0,2023,1394,8.04,1231.07,722.13,16.29,arterial,False
+371,TE RAPA ROAD,South of Pukete Rd (SB),South,14900.0,2023,1394,8.04,1300.91,284.19,36.12,arterial,True
+372,HUKANUI ROAD,Signalised Pedestrian crossing between Lynden Court and Pickering Cres,Both,13400.0,2023,785,0.0,1169.95,444.32,25.54,arterial,False
+373,BORMAN ROAD,Signalised Pedestrian crossing Between Moonlight Dr and Hector Dr,Both,6100.0,2023,6986,0.01,532.59,316.4,10.49,arterial,True
+374,HECTOR DRIVE,Signalised Pedestrian crossing outside Te Totara Primary,Both,1200.0,2023,1300,0.0,104.77,66.16,4.18,local,False
+375,CHURCH ROAD,Between Te Rapa Rd RAB and Maui St,Both,11200.0,2023,1662,0.0,977.87,321.01,25.78,trunk,True
+376,MAUI STREET,North of Church Rd,Both,8300.0,2023,6243,0.0,724.67,0.0,38.07,collector,False
+377,MAUI STREET,South of Church Rd,Both,5100.0,2023,6241,0.0,445.28,0.0,29.84,collector,True
+378,GREENWOOD STREET,North of Killarney Rd,Both,23100.0,2023,6092,0.0,2016.85,2010.86,0.13,trunk,False
+379,GREENWOOD STREET,South of Killarney Rd,Both,23000.0,2023,6091,0.0,2008.12,2187.19,3.91,trunk,True
+380,KILLARNEY ROAD,West of Greenwood St,Both,16600.0,2023,306,0.0,1449.34,1337.4,3.0,arterial,True
+381,KILLARNEY ROAD,East of Greenwood St,Both,14200.0,2023,310,0.0,1239.8,835.19,12.56,arterial,False
+382,FOREST LAKE ROAD,Signalised Pedestrian crossing Between Moore St and Carey St,Both,14600.0,2023,1454,0.0,1274.72,1354.21,2.19,arterial,True
+383,MANGAHARAKEKE DRIVE,North of Foreman Rd (NB),North,17800.0,2023,826,7.57,1554.11,1313.66,6.35,trunk,False
+384,MANGAHARAKEKE DRIVE,North of Foreman Rd (SB),South,18800.0,2023,826,7.57,1641.42,1406.87,6.01,trunk,True
+385,MANGAHARAKEKE DRIVE,South of Foreman Rd (NB),North,18000.0,2023,825,7.5,1571.57,1475.53,2.46,trunk,False
+386,MANGAHARAKEKE DRIVE,South of Foreman Rd (SB),South,18800.0,2023,825,7.5,1641.42,1406.87,6.01,trunk,True
+387,NORMANDY AVENUE,Between Bader St and Odette St (NB),North,6800.0,2023,5918,7.12,593.71,807.65,8.08,trunk,False
+388,NORMANDY AVENUE,Between Bader St and Odette St (SB),South,7600.0,2023,5918,7.12,663.55,470.05,8.13,trunk,True
+389,WAIRERE DRIVE,West of Pukete Rd (EB),East,13800.0,2023,6804,13.66,1204.87,869.03,10.43,arterial,False
+390,WAIRERE DRIVE,West of Pukete Rd (WB),West,13100.0,2023,6804,13.66,1143.76,1576.09,11.72,arterial,True
+391,WAIRERE DRIVE,East of Pukete Rd (EB),East,18900.0,2023,6806,16.23,1650.15,810.91,23.92,arterial,False
+392,WAIRERE DRIVE,East of Pukete Rd (WB),West,20700.0,2023,6806,16.23,1807.31,1541.91,6.49,arterial,True
+393,PUKETE ROAD,South of Wairere Dr,Both,17200.0,2023,723,0.0,1501.73,985.74,14.63,collector,False
+394,WAIRERE DRIVE,Under Mangaharakeke overbridge (EB),East,13600.0,2023,6770,11.57,1187.41,1854.56,17.11,arterial,True
+395,WAIRERE DRIVE,Under Mangaharakeke overbridge (WB),West,1600.0,2023,6770,12.21,139.7,935.34,34.32,arterial,False
+396,ARTHUR PORTER DRIVE,North of Wairere Dr,Both,8200.0,2023,6688,15.33,715.94,304.67,18.21,local,True
+398,TE RAPA ROAD,Between McKee St and Ruffell Rd,Both,14900.0,2023,1412,0.0,1300.91,1002.64,8.79,arterial,False
+399,TE RAPA ROAD,Between Ruffell Rd and Ann Michele St,Both,14700.0,2023,1411,0.0,1283.45,813.33,14.52,arterial,True
+401,WAIRERE DRIVE,South of Powells Rd intersection (NB),North,11200.0,2023,6750,13.2,977.87,1006.66,0.91,arterial,True
+402,WAIRERE DRIVE,North of Powells Rd intersection (SB),South,9000.0,2023,6751,11.9,785.79,1383.8,18.16,arterial,False
+403,POWELLS ROAD,Between Tramway Rd and Wairere Dr,Both,4100.0,2023,2616,0.0,357.97,1057.29,26.29,collector,True
+404,POWELLS ROAD,Between Wairere Dr and Fairview St,Both,8300.0,2022,2618,0.0,724.67,977.41,8.66,collector,False
+405,WAIRERE DRIVE,Between Fifth Ave/Wairere Dr RAB and Bisley Rd (NB),North,10700.0,2023,6747,13.83,934.21,1012.91,2.52,arterial,True
+406,WAIRERE DRIVE,Between Fifth Ave/Wairere Dr RAB and Bisley Rd (SB),South,10900.0,2023,6747,13.83,951.68,1538.65,16.63,arterial,False
+407,WAIRERE DRIVE,South of Bisley Rd (NB),North,10200.0,2023,6746,10.5,890.56,1093.69,6.45,arterial,True
+408,WAIRERE DRIVE,South of Bisley Rd (SB),South,10100.0,2023,6746,10.5,881.83,1542.76,18.98,arterial,False
+409,BISLEY ROAD,East of Wairere Dr,Both,1400.0,2023,5350,0.0,122.23,83.54,3.81,local,True
+400,RIVER ROAD,Between Wairere Dr and Harrowfield Dr,Both,13400.0,2023,6544,0.0,1169.95,1146.92,0.68,arterial,False
+410,WAIRERE DRIVE,North of Ruakura Rd (NB),North,9300.0,2023,7199,14.93,811.98,1113.02,9.7,arterial,True
+411,WAIRERE DRIVE,North of Ruakura Rd (SB),South,9800.0,2023,7199,14.93,855.63,1531.6,19.57,arterial,False
+412,WAIRERE DRIVE,South of Ruakura Rd (NB),North,7100.0,2023,6748,15.0,619.9,1092.78,16.16,arterial,True
+413,WAIRERE DRIVE,South of Ruakura Rd (SB),South,8300.0,2023,6748,15.0,724.67,1256.17,16.89,arterial,False
+414,RUAKURA ROAD,West of Wairere Dr (EB),East,8400.0,2023,144,7.5,733.4,530.03,8.09,arterial,True
+415,RUAKURA ROAD,West of Wairere Dr (WB),West,7700.0,2023,144,7.5,672.28,650.96,0.83,arterial,False
+416,RUAKURA ROAD,East of Wairere Dr (EB),East,6700.0,2023,141,7.5,584.97,705.64,4.75,arterial,True
+417,RUAKURA ROAD,East of Wairere Dr (WB),West,6800.0,2023,141,7.5,593.71,544.66,2.06,arterial,False
+418,TE RAPA ROAD,North of Eagle Way/The Base Parade (NB),North,12600.0,2023,1400,7.35,1100.1,522.53,20.28,arterial,True
+419,TE RAPA ROAD,North of Eagle Way/The Base Parade (SB),South,10600.0,2023,1400,7.35,925.48,332.18,23.66,arterial,False
+420,THE BASE PARADE,West of Te Rapa Rd,Both,18400.0,2023,880,0.0,1606.5,0.0,56.68,local,False
+421,EAGLE WAY,Between Te Rapa Rd and Karewa Pl,Both,10100.0,2023,959,0.0,881.83,9.92,41.29,local,True
+422,PEMBROKE STREET,Signalised Pedestrian crossing south of Ruakiwi Rd,Both,17600.0,2023,6162,0.0,1536.65,1213.75,8.71,arterial,False
+423,WAIRERE DRIVE,Signalised Pedestrian crossing Between Old Farm Rd and Clyde St,Both,12700.0,2023,6745,1.38,1108.83,2106.63,24.88,arterial,True
+424,CLYDE STREET,Between Fox St and Wairere Dr,Both,12300.0,2023,1902,0.0,1073.91,836.64,7.68,arterial,False
+425,WAIRERE DRIVE,Signalised Pedestrian Between Clyde St  and NaylorSt /Cambridge Rd,Both,10700.0,2023,6744,2.04,934.21,2057.81,29.05,arterial,True
+426,NAYLOR STREET,Between Fox St and Wairere Dr,Both,7900.0,2023,4945,0.0,689.75,705.91,0.61,collector,False
+427,CAMBRIDGE ROAD,East of Wairere Dr (EB),East,6100.0,2023,575,5.94,532.59,919.53,14.36,trunk,True
+428,CAMBRIDGE ROAD,East of Wairere Dr (WB),West,4800.0,2023,575,5.94,419.09,1258.49,28.98,trunk,False
+429,DISCOVERY DRIVE,Signalised Pedestrian crossing Between Beaufort Pl and Tuirangi St,Both,6700.0,2023,3681,0.0,584.97,455.87,5.66,arterial,True
+430,PEMBROKE STREET,Signalised Pedestrian crossing outside hospital,Both,4800.0,2023,6166,0.0,419.09,513.69,4.38,local,True
+431,MASSEY STREET,Signalised Pedestrian crossing Between Korimako St and Campbell St,Both,11400.0,2023,538,0.0,995.33,481.45,18.91,trunk,False
+432,MORRINSVILLE ROAD,Signalised Pedestrian crossing Between Mullane St and Morris Rd,Both,13300.0,2023,1831,0.0,1161.22,1164.03,0.08,trunk,True
+433,KAHIKATEA ROAD,Between Railway and Quentin Dr/Gallagher Dr (EB),East,13200.0,2023,3515,8.39,1152.49,1306.43,4.39,trunk,False
+434,KAHIKATEA ROAD,Between Railway and Quentin Dr/Gallagher Dr (WB),West,12900.0,2023,3515,7.86,1126.29,1569.14,12.06,trunk,True
+435,KAHIKATEA ROAD,Between Quentin Dr/Gallagher Dr and Alison St (EB),East,13600.0,2023,3514,8.83,1187.41,1101.4,2.54,trunk,False
+436,KAHIKATEA ROAD,Between Quentin Dr/Gallagher Dr and Alison St (WB),West,13000.0,2023,3514,7.54,1135.03,1807.17,17.52,trunk,True
+437,QUENTIN DRIVE,Between Kahikatea Dr and Quail Pl,Both,3900.0,2023,129,0.0,340.51,0.0,26.1,local,False
+438,GALLAGHER DRIVE,Between Kahikatea Dr and Clow PL,Both,3500.0,2023,2839,0.0,305.58,0.0,24.72,local,True
+439,KIMBRAE DRIVE,Signalised Pedestrain crossing outside Rototuna High School,Both,1400.0,2023,93,0.0,122.23,143.69,1.86,local,False
+440,HORSHAM DOWNS ROAD,Signalised Pedestrian crossing Between Thomas RAB and Strathmore,Both,12400.0,2023,6102,0.0,1082.64,777.09,10.02,arterial,False
+441,BORMAN ROAD,Between Johnnybro Pl and Moonlight Dr,Both,7100.0,2023,6977,0.0,619.9,501.67,4.99,arterial,True
+442,ROSTREVOR STREET,Between Anglesea St and Harwood St,Both,3900.0,2023,124,0.0,340.51,47.88,21.0,collector,False
+443,TRISTRAM STREET,Between Mill St and Liverpool St,Both,10000.0,2023,762,0.0,873.1,1419.79,16.15,arterial,True
+446,ULSTER STREET,Signalised Pedestrian crossing Between Mill St and Victoria St,North,5200.0,2023,479,5.0,454.01,33.16,26.97,local,False
+447,ULSTER STREET,Signalised Pedestrian crossing Between Mill St and Victoria St,South,4400.0,2023,479,5.0,384.16,441.26,2.81,local,True
+448,ANGLESEA STREET,Between Thackeray St and Knox St,Both,10500.0,2023,3944,0.0,916.75,1114.22,6.2,arterial,False
+449,NORTON ROAD,Between Norton Rd RAB and Tristram St - opposite Founders Theatre,Both,7400.0,2023,3027,0.0,646.09,911.63,9.51,arterial,True
+450,WAIRERE DRIVE,Eastside of Pukete Bridge (EB),East,19100.0,2023,6795,10.0,1667.61,1194.47,12.51,arterial,True
+451,WAIRERE DRIVE,Eastside of Pukete Bridge (WB),West,20800.0,2023,6795,10.0,1816.04,2651.35,17.67,arterial,False
+452,LAKE CRESCENT,Between Ohaupo Rd and Pembroke St,Both,12500.0,2023,4589,0.0,1091.37,894.18,6.26,arterial,True
+453,COBHAM DRIVE,West of Normandy Ave/Cobham Dr Signalised Intersection (NB),North,10900.0,2023,6370,10.0,951.68,2725.79,41.37,trunk,False
+454,COBHAM DRIVE,West of Normandy Ave/Cobham Dr Signalised Intersection (SB),South,11600.0,2023,6370,10.0,1012.79,471.74,19.86,trunk,True
+444,MILL STREET,Between Seddon Rd and Tristram St (EB),East,10700.0,2023,3069,7.1,934.21,858.86,2.52,arterial,False
+445,MILL STREET,Between Seddon Rd and Tristram St (WB),West,10900.0,2023,3069,7.1,951.68,1044.55,2.94,arterial,True
+46,VARDON ROAD,200m east of Te Rapa Rd,Both,4100.0,2023,1645,0.01,357.97,68.8,19.8,collector,True
+51,MAEROA ROAD,Between Rose St and Murray St,Both,5900.0,2023,1804,0.0,515.13,712.14,7.95,collector,False
+57,AVALON DRIVE,200m north of Ellicott Rd,Both,21900.0,2023,4492,0.0,1912.08,1073.87,21.69,arterial,True
+61,ELLICOTT ROAD,200m west of Avalon Dr,Both,15500.0,2023,3738,0.0,1353.3,1449.38,2.57,arterial,False
+63,FOREST LAKE ROAD,72m west of Rimu St,East,8900.0,2023,1434,5.65,777.06,523.34,9.95,arterial,False
+64,FOREST LAKE ROAD,72m west of Rimu St,West,7700.0,2023,1434,5.65,672.28,475.22,8.23,arterial,True
+65,LINCOLN STREET,200m south of Ellicott Rd,Both,15600.0,2023,1790,0.0,1362.03,1734.9,9.48,trunk,False
+66,VICTORIA STREET,20m south of Liverpool St,Both,18600.0,2023,3148,0.0,1623.96,696.67,27.22,local,True
+69,HALL STREET,Between Norton Rd/Hall St/Mill St and Lake Rd/Hall St Signalised Intersections,Both,15900.0,2023,4291,0.0,1388.22,1416.82,0.76,arterial,False
+74,VICTORIA STREET,80m south of Fairfield Bridge,Both,12600.0,2023,3158,0.0,1100.1,808.2,9.45,arterial,True
+77,MILL STREET,Between Willoughby St/Mill St  and Ulster St/Mill St Signalised Intersections,Both,28300.0,2023,3073,0.0,2470.86,2254.87,4.44,arterial,False
+86,GALLOWAY STREET,Between Naylor St and Brookfield St,Both,7800.0,2023,2452,0.01,681.02,675.21,0.22,arterial,True
+474,GORDONTON ROAD,north of Gordonton/Thomas signalised intersection,Both,5800.0,2023,6830,0.0,506.4,784.85,10.96,arterial,False
+475,GORDONTON ROAD,south of Gordonton/Thomas signalised intersection,Both,9700.0,2023,6829,0.0,846.9,1129.76,9.0,arterial,True
+465,ANGLESEA STREET,pedestrian crossing between Knox and Clarence (check for Site 110S),South,5400.0,2023,3947,7.5,471.47,338.87,6.59,arterial,False
+464,ANGLESEA STREET,pedestrian crossing between Knox and Clarence (check for Site 110N),North,5500.0,2023,3947,7.5,480.2,729.0,10.12,arterial,True
+477,COLLINS ROAD,pedestrian crossing west of Deanwell Ave,Both,5200.0,2023,1608,0.0,454.01,564.0,4.88,collector,True
+478,RIFLE RANGE ROAD,pedestrian crossing between Olwyn Tce and Pukeko St,Both,8800.0,2023,1980,0.0,768.32,1404.07,19.29,trunk,False
+473,RIVER ROAD,pedestrian crossing between River Elm and Alandale Ave,Both,11600.0,2023,6586,0.0,1012.79,1200.64,5.65,arterial,True
+466,PARDOA BOULEVARD,west of Pardoa/Webb/Spine signalised intersection,East,6900.0,2023,332,10.0,602.44,6.77,34.13,arterial,True
+467,PARDOA BOULEVARD,west of Pardoa/Webb/Spine signalised intersection,West,6500.0,2023,332,10.0,567.51,1.87,33.52,arterial,False
+468,PARDOA BOULEVARD,east of Pardoa/Webb/Spine signalised intersection,East,6700.0,2023,332,10.0,584.97,6.77,33.61,arterial,True
+469,PARDOA BOULEVARD,east of Pardoa/Webb/Spine signalised intersection,West,6700.0,2023,332,10.0,584.97,1.87,34.04,arterial,False
+472,VICTORIA STREET,pedestrian crossing between MacDiarmid and Maeroa (check for Site 50),Both,14800.0,2023,3167,0.0,1292.18,764.34,16.46,arterial,False
+479,CLYDE STREET,east of Wairere Dr,Both,12800.0,2023,1900,0.03,1117.56,997.89,3.68,collector,True
+480,WAIRERE DRIVE,north of Clyde St,Both,13600.0,2023,6745,5.45,1187.41,2106.63,22.65,arterial,True
+481,WAIRERE DRIVE,south of Clyde St,Both,9700.0,2023,6744,5.76,846.9,2057.81,31.77,arterial,False
+482,WAIRERE DRIVE,north of Naylor/Cambridge/Wairere signalised intersection,North,5700.0,2023,6744,5.36,497.66,912.11,15.61,arterial,True
+483,WAIRERE DRIVE,north of Naylor/Cambridge/Wairere signalised intersection,South,5800.0,2023,6744,4.64,506.4,1145.7,22.24,arterial,False
+484,WAIRERE DRIVE,south of Naylor/Cambridge/Wairere signalised intersection,North,5500.0,2023,6743,5.0,480.2,720.69,9.81,arterial,True
+485,WAIRERE DRIVE,south of Naylor/Cambridge/Wairere signalised intersection,South,3500.0,2023,6743,5.0,305.58,1067.94,29.09,arterial,False
+92,NAYLOR STREET,Between Firth St and Nixon St,Both,4100.0,2023,4946,0.0,357.97,349.28,0.46,collector,True
+93,RUAKURA ROAD,Signalised Pedestrian Crossing east of Peachgrove Rd,Both,14000.0,2023,144,0.0,1222.34,1180.99,1.19,arterial,False
+94,TE AROHA STREET,West of Peachgrove Rd,Both,10700.0,2023,5525,0.0,934.21,802.37,4.47,arterial,True
+96,CLYDE STREET,Signalised Pedestrian Crossing west of Firth St,Both,14100.0,2023,1895,0.0,1231.07,686.12,17.6,arterial,True
+98,GALLOWAY STREET,Between Clyde St and Cook St,Both,7000.0,2023,2456,0.0,611.17,639.38,1.13,arterial,True
+99,PEACHGROVE ROAD,Signalised Pedestrian Crossing - outside Peachgrove Intermediate,Both,8600.0,2023,6868,0.01,750.86,694.6,2.09,arterial,False
+100,GREY STREET,Grey St/Bridge St and Grey St/Clyde St Signalised Intersections,Both,26400.0,2023,4282,0.0,2304.97,1585.25,16.32,arterial,False
+104,GREY STREET,Signalised Pedestrian Crossing,Both,11800.0,2023,4276,0.0,1030.25,392.97,23.89,arterial,False
+105,HEAPHY TERRACE,200m north of Brooklyn Rd,Both,9500.0,2023,516,0.0,829.44,508.65,12.4,arterial,True
+108,BROOKLYN ROAD,200m east of Heaphy Tce,Both,6800.0,2023,2746,0.0,593.71,1212.32,20.59,collector,False
+114,THACKERAY STREET,Between Anglesea St and Tristram St,Both,5700.0,2023,6081,0.0,497.66,165.17,18.26,local,True
+116,COLLINGWOOD STREET,Victoria St/Collingwood St Signalised Intersection,Both,5400.0,2023,1625,0.0,471.47,0.0,30.71,collector,True
+119,BRYCE STREET,Between Victoria St and Barton St,Both,10400.0,2023,5789,0.0,908.02,68.07,38.02,local,True
+120,LONDON STREET,Between Victoria St and Barton St,Both,4800.0,2023,4693,0.0,419.09,433.41,0.69,local,True
+125,ANGLESEA STREET,Anglesea St/Bryce St and Anglesea St/ Ward St Signalised Intersections,Both,11400.0,2023,3954,0.02,995.33,900.31,3.09,arterial,False
+126,TRISTRAM STREET,Between Ward St and Bryce St - south of Railway Bridge,Both,13800.0,2023,767,0.0,1204.87,1636.96,11.46,arterial,True
+127,SEDDON ROAD,Signalised Pedestrian Crossing on Railway Bridge,Both,7300.0,2023,1843,0.0,637.36,270.51,17.22,collector,False
+128,LAKE ROAD,Signalised Pedestrian Crossing on Railway Bridge,Both,11100.0,2023,4599,0.0,969.14,756.46,7.24,arterial,True
+129,PEACHGROVE ROAD,Between Signalised Intersection and Railway Crossing,Both,12300.0,2023,6873,0.0,1073.91,926.64,4.66,arterial,False
+135,OHAUPO ROAD (SH3),Between Collins Rd and Urlich Ave,Both,26700.0,2023,5965,0.0,2331.17,1864.63,10.19,trunk,True
+141,KILLARNEY ROAD,Signalised Pedestrian Crossing east of Railway Crossing,Both,13100.0,2023,301,0.0,1143.76,1045.24,2.98,arterial,False
+145,BADER STREET,Between Normandy Ave and Willis St,Both,10100.0,2023,5928,0.0,881.83,1353.29,14.1,collector,False
+161,NORTON ROAD,Between Torrington Ave and Hall Ln,Both,13200.0,2023,3032,0.0,1152.49,1047.23,3.17,arterial,True
+167,HALL STREET OVERBRIDGE,Hall St/Kent St Signalised Intersection,Both,19500.0,2023,4851,0.0,1702.54,2633.43,19.99,arterial,False
+175,VICTORIA STREET,Garden Place Signalised Pedestrian Crossing,Both,12500.0,2023,3141,0.0,1091.37,157.09,37.39,local,True
+176,RUFFELL ROAD,West of Te Rapa Rd,Both,1100.0,2023,154,0.0,96.04,789.7,32.96,local,False
+178E, WAIRERE DRIVE,150m east of Te Rapa Rd,East,10400.0,2023,6764,11.07,908.02,869.03,1.31,arterial,True
+179,PUKETE ROAD,Between Te Rapa Rd and Vickery St,Both,13300.0,2023,719,0.0,1161.22,1415.29,7.08,collector,True
+184E,WAIRERE DRIVE,Between River Rd and Resolution Dr,East,16800.0,2023,6797,10.0,1466.8,867.24,17.55,arterial,True
+189,RIVER ROAD,216m north of Wairere Dr,Both,14500.0,2023,6539,0.0,1265.99,1424.78,4.33,arterial,True
+206,VICTORIA STREET,Between Knox St and Bridge St,Both,7300.0,2023,3138,0.0,637.36,391.07,10.86,local,True
+207,ANGLESEA STREET,Between Bryce St and London St,Both,10700.0,2023,3952,0.0,934.21,579.32,12.9,arterial,False
+208,VICTORIA STREET,33m south of London St,Both,15300.0,2023,3149,0.0,1335.84,1118.33,6.21,local,True
+210,BRYCE STREET,Between Tristram St and Seddon Rd,Both,1400.0,2023,5784,0.0,122.23,812.63,31.93,local,False
+211,WARD STREET,Between Tristram St and Seddon Rd,Both,5400.0,2023,3255,0.0,471.47,260.04,11.06,collector,True
+225,FOREMAN ROAD,358m east of Mangaharakeke Dr,Both,3300.0,2023,4146,0.0,288.12,328.38,2.29,local,True
+34,GREAT SOUTH ROAD,100m south of Horotiu Bridge Rd,Both,16500.0,2023,6178,0.62,1440.61,1333.3,2.88,local,False
+302,WAIRERE DRIVE,West of Te Rapa Rd/Wairere Dr Signalised Intersection,Both,27900.0,2023,6766,0.0,2435.94,3225.37,14.84,arterial,False
+486,RIVER ROAD,pedestrian crossing north of Oneill St,Both,11900.0,2023,6504,0.0,1038.98,1388.94,10.04,collector,True
+487,ANGLESEA STREET,pedestrian crossing south of Liverpool St,Both,9500.0,2023,3951,0.0,829.44,448.7,15.06,arterial,False
+488,RUAKURA LANE,north of Ruakura Rd,Both,1900.0,2023,1306,0.0,165.89,0.0,18.21,local,True
+489,RUAKURA ROAD,west of Ruakura Lane,Both,12800.0,2023,139,0.0,1117.56,1153.68,1.07,arterial,False
+490,RUAKURA ROAD,east of Ruakura Lane,Both,13200.0,2023,147,0.0,1152.49,1145.3,0.21,arterial,False
+491,RUAKURA ROAD,west of Knighton Rd,Both,6100.0,2023,142,0.0,532.59,1290.32,25.1,arterial,True
+492,RUAKURA ROAD,east of Knighton Rd,Both,6700.0,2023,143,0.0,584.97,1005.28,14.91,arterial,False
+493,KNIGHTON ROAD,south of Ruakura Rd,Both,2300.0,2023,279,0.0,200.81,507.11,16.28,collector,True
+514,MASTERS AVENUE,pedestrian crossing east of Morris Rd,Both,2800.0,2023,1705,0.0,244.47,32.02,18.07,local,False
+513,BOUNDARY ROAD,pedestrian crossing east of Casey Ave,Both,24500.0,2023,3237,0.0,2139.09,1748.09,8.87,arterial,True
+517,O'NEILL STREET,west of Heaphy Tce/Grey St/O'Neill St signalised intersection,Both,1300.0,2023,2597,0.0,113.5,340.47,15.07,local,True
+515,ANZAC PARADE,west of Grey St,Both,26400.0,2023,33,0.0,2304.97,904.99,34.95,arterial,True
+516,GREY STREET,north of Anzac Parade,Both,12100.0,2023,4275,0.0,1056.45,680.26,12.77,arterial,False
+518,CLYDE STREET,west of Grey St,Both,1000.0,2023,1891,0.3,87.31,0.0,13.21,local,False
+519,CLYDE STREET,east of Grey St,Both,15600.0,2023,1895,0.0,1362.03,686.12,21.12,arterial,True
+520,GREY STREET,south of Clyde St,Both,16300.0,2023,4281,0.0,1423.15,937.67,14.13,arterial,True
+499,WAIRERE DRIVE,north of Cobham Dr ,North,3600.0,2023,6743,0.23,314.31,720.69,17.86,arterial,False
+500,WAIRERE DRIVE,north of Cobham Dr ,South,2700.0,2023,6743,10.23,235.74,1067.94,32.6,arterial,True
+503,COBHAM DRIVE,Cobham Dr eastbound off-ramp,East,2300.0,2023,6365,24.58,200.81,1118.71,35.74,trunk,False
+505,COBHAM DRIVE,Cobham Dr westbound off-ramp,West,1400.0,2023,6375,26.58,122.23,1469.04,47.75,trunk,True
+521,PEMBROKE STREET,pedestrian crossing south of Clarence St,Both,10200.0,2023,6175,0.0,890.56,522.73,13.84,arterial,False
+68,TE AWAMUTU S.H.3,500m north of Hall Rd / 285m south of Dixon Rd,Both,16300.0,2022,7045,0.01,1423.15,772.24,19.65,motorway,True
+55,MASSEY STREET,20m west of Hawk St,Both,14400.0,2022,549,0.0,1257.26,919.12,10.25,trunk,True
+156,WHATAWHATA ROAD,40m east of Newcastle Rd,Both,12500.0,2022,6380,0.0,1091.37,865.83,7.21,trunk,False
+58,MANGAHARAKEKE DRIVE,140m north of Crawford St/Avalon Dr RAB,Both,35600.0,2022,830,0.0,3108.22,2882.4,4.13,trunk,False
+71,LINCOLN STREET,55m south of Edgar St,Both,23800.0,2022,1787,0.0,2077.97,2180.42,2.22,trunk,False
+147,GREENWOOD STREET,200m south of Massey St,Both,23800.0,2022,6090,0.01,2077.97,2134.4,1.23,trunk,True
+148,KAHIKATEA DRIVE,120m east of Railway Crossing,Both,27600.0,2022,3515,0.0,2409.75,2875.57,9.06,trunk,False
+137,LORNE STREET,20m west of Dowding St,Both,15300.0,2022,6079,0.0,1335.84,2077.25,17.95,trunk,True
+59,NORMANDY AVENUE,150m west of Cobham Dr Intersection,East,15100.0,2022,5915,7.5,1318.38,1697.47,9.76,trunk,True
+60,NORMANDY AVENUE,200m west of Cobham Dr Intersection,West,17300.0,2022,5915,7.5,1510.46,1856.47,8.43,trunk,True
+30,COBHAM DRIVE BRIDGE,50m east of Cobham Dr Bridge,Both,30500.0,2022,6348,0.0,2662.94,3947.57,22.34,trunk,True
+24,COBHAM DRIVE,150m west of Johnsview Tce,East,12900.0,2019,6367,7.5,1126.29,727.53,13.1,trunk,True
+25,COBHAM DRIVE,100m west of Johnsview Tce,West,15300.0,2019,6374,7.5,1335.84,1404.74,1.86,trunk,False
+20,CAMBRIDGE ROAD,75m east of Cambridge Rd/Cobham Dr RAB,East,19300.0,2022,568,7.86,1685.08,1016.16,18.2,trunk,True
+21,CAMBRIDGE ROAD,70m east of Cambridge Rd/Cobham Dr RAB,West,18600.0,2022,568,7.13,1623.96,1574.29,1.24,trunk,True
+106,CAMBRIDGE ROAD,105m north of Riverlea Rd,North,15600.0,2022,570,7.51,1362.03,936.28,12.56,trunk,False
+107,CAMBRIDGE ROAD,135m north of Riverlea Rd,South,9800.0,2022,570,7.5,855.63,674.16,6.56,trunk,True
+78,MORRINSVILLE ROAD,50m east of Mullane St,East,6900.0,2022,1831,7.5,602.44,434.92,7.36,trunk,True
+79,MORRINSVILLE ROAD,50m east of Mullane St,West,7000.0,2022,1831,7.5,611.17,729.1,4.56,trunk,False
+310,MANGAHARAKEKE DRIVE,410m north of Rifle Range Rd/Lincoln St/Mangaharakeke Dr/Norton Rd RAB ,Both,22100.0,2022,818,0.0,1929.54,2557.34,13.25,trunk,False
+311,MANGAHARAKEKE DRIVE,820m south of Koura Dr over bridge,North,6500.0,2022,833,7.5,567.51,769.64,7.82,motorway,True
+312,MANGAHARAKEKE DRIVE,820m south of Koura Dr over bridge,South,9100.0,2022,833,7.5,794.52,1405.85,18.43,motorway,False
+44,TE RAPA ROAD,Between Vercoe Rd and Storey Ave,North,15300.0,2023,1385,7.5,1335.84,1179.62,4.4,arterial,True
+45,TE RAPA ROAD,Between Vercoe Rd and Storey Ave,South,14900.0,2023,1385,7.5,1300.91,631.81,21.52,arterial,False
+47,SANDWICH ROAD,200m north of Braid Rd,Both,6100.0,2023,5316,0.0,532.59,610.6,3.26,collector,True
+182,DISCOVERY DRIVE,18m north of Eclipse Rise,Both,7300.0,2023,3678,0.0,637.36,440.22,8.49,arterial,True
+186,GLEN LYNNE AVENUE,Between Samuel Pl and Clements Cres,Both,2700.0,2023,4223,0.0,235.74,32.0,17.61,local,False
+199,HYDE AVENUE,Between Lindsay Cres and Millar Pl,Both,3800.0,2023,4426,0.0,331.78,181.64,9.37,local,True
+201,SUNSHINE AVENUE,100m west of Te Rapa Rd,Both,5400.0,2023,38,0.0,471.47,0.0,30.71,local,True
+202,NORTHWAY STREET,100m west of Te Rapa Rd,Both,2400.0,2023,1603,0.0,209.54,0.0,20.47,local,False
+224,MAUI STREET,270m south of Kapuni St,Both,3000.0,2023,6250,0.0,261.93,0.0,22.89,collector,False
+226,VICKERY STREET,Between Maxwell Pl and Pukete Rd,Both,5000.0,2023,1643,0.0,436.55,7.26,28.82,local,False
+227,HIGGINS ROAD,250m south of Killarney Rd - Between Ramsay St and Sayer St,Both,5000.0,2023,3760,0.0,436.55,79.92,22.19,collector,True
+228,COLOMBO STREET,150m north of Killarney Rd,Both,1300.0,2023,615,0.0,113.5,0.0,15.07,local,False
+240,MAHOE STREET,200m west of Ohaupo Rd,Both,3600.0,2023,4746,0.0,314.31,698.72,17.08,local,False
+246,TASMAN ROAD,Under Wairere Dr Overbridge ,Both,2300.0,2023,6812,4.78,200.81,582.3,19.28,local,False
+248,PINE AVENUE,Between Ansford Pl and Odette St/Dermont St intersection,Both,1400.0,2023,717,0.0,122.23,32.65,10.18,local,False
+250,SANDWICH ROAD,Between Totara Dr and Beadle Pl,Both,6800.0,2023,5326,0.0,593.71,735.84,5.51,collector,True
+309,ENDERLEY AVENUE,151m west of Tramway Rd,Both,900.0,2023,4057,0.0,78.58,118.16,3.99,local,True
+180,THOMAS ROAD,Between Cate Rd and Worcester Dr,Both,15600.0,2023,6203,0.0,1362.03,996.67,10.64,arterial,True
+2,COBHAM DRIVE,200m south of Palmerston Bridge,North,11100.0,2023,6361,5.0,969.14,2247.01,31.87,trunk,False
+3,COBHAM DRIVE,200m south of Palmerston Bridge,South,10800.0,2023,6361,5.0,942.94,463.61,18.07,trunk,False
+4,RIVER ROAD,190m north of Tauhara Dr,Both,13400.0,2023,6534,0.0,1169.95,1056.85,3.39,arterial,False
+6,RIVER ROAD,200m north of Clarkin Rd,Both,15800.0,2023,7212,0.02,1379.49,1031.01,10.04,arterial,False
+11,BANKWOOD ROAD,57m south of Comries Rd,Both,6800.0,2023,4835,0.0,593.71,965.38,13.31,collector,True
+12,COMRIES ROAD,76m west of Bankwood Rd,Both,5600.0,2023,691,0.0,488.93,99.77,22.68,collector,False
+23,HEAPHY TERRACE,Between Heaphy Tce/Boundary Rd RAB and Claude St,Both,13900.0,2023,512,0.0,1213.6,1477.68,7.2,arterial,False
+150,PEACOCKES ROAD,80m east of Riley Pl,Both,1000.0,2023,1721,0.0,87.31,105.14,1.82,collector,True
+82,SILVERDALE ROAD,210m north of Carrington Ave,Both,9700.0,2023,7198,0.0,846.9,347.95,20.41,collector,True
+83,HILLCREST ROAD,Between Edinburgh Rd and O'Donoghue St,Both,3600.0,2023,4368,0.0,314.31,276.34,2.21,collector,False
+85,KNIGHTON ROAD,88m south of Greensboro St - opposite University Halls of Residence,Both,7600.0,2023,283,0.0,663.55,428.06,10.08,collector,False
+87,GREY STREET,Between Brookfield St and Cobham Dr,Both,8300.0,2023,4267,0.0,724.67,485.56,9.72,arterial,False
+102,GREY STREET,Between Cook St and Wellington St - opposite Steel Park,North,8000.0,2023,4271,5.0,698.48,408.78,12.31,arterial,False
+103,GREY STREET,Between Cook St and Wellington St - opposite Steel Park,South,7300.0,2023,4271,5.0,637.36,473.89,6.93,arterial,True
+122,TRISTRAM STREET,Between Collingwood St and Thackeray St,Both,21600.0,2023,752,0.0,1885.89,1994.44,2.46,arterial,True
+123,TRISTRAM STREET,Between Rostrevor St and Liverpool St,Both,9300.0,2023,765,0.0,811.98,1138.45,10.45,arterial,False
+131,COLLINS ROAD,50m west of Ohaupo Rd,Both,6400.0,2023,1615,0.0,558.78,470.58,3.89,collector,True
+162,SNELL DRIVE,82m west of Winstone Ave,Both,4300.0,2023,2684,0.0,375.43,290.28,4.67,collector,False
+170,DIXON ROAD,100m north of Ohaupo Rd,Both,2500.0,2023,6636,0.0,218.27,478.16,13.93,collector,False
+181,CATE ROAD,75m south of Thomas Rd,Both,1600.0,2022,1836,0.0,139.7,883.8,32.89,collector,False
+195,DELAMARE ROAD,Under Wairere Dr overbridge,Both,600.0,2022,1963,0.0,52.39,0.0,10.24,local,True
+196,TOTARA DRIVE,Southside of bridge over Wairere Dr,Both,3200.0,2022,3200,0.0,279.39,1333.0,37.11,collector,False
+215,HOWELL AVE,Between Chesterman Rd and Hudson St,Both,900.0,2022,3194,0.0,78.58,54.53,2.95,local,True
+219,FOX STREET,100m north of Naylor St,Both,800.0,2022,4168,0.0,69.85,45.17,3.25,local,True
+222,KNIGHTON ROAD,80m north of Edinburgh Rd,Both,4300.0,2022,272,0.0,375.43,435.86,3.0,collector,False
+229,PEACOCKES ROAD,100m east of Norrie St,Both,5500.0,2022,1718,0.0,480.2,735.8,10.37,collector,True
+259,WENTWORTH DRIVE,Between Wakefield Pl and Whitney Pl,Both,2400.0,2022,2992,0.0,209.54,403.24,11.07,collector,False
+261,TE MANATU DRIVE,140m north of Holcroft Pl,Both,1500.0,2022,1223,0.0,130.96,99.83,2.9,collector,False
+266,CUMBERLAND DRIVE,45m north of Cumberland Dr/Roy Hilton Dr RAB,Both,200.0,2022,6131,0.0,17.46,44.49,4.86,collector,True
+280,RIVERLEA ROAD,160m north of Hudson St,Both,1900.0,2022,3061,0.0,165.89,250.12,5.84,local,False
+159,GRANDVIEW ROAD,50m west of Avalon Dr,Both,6800.0,2023,2019,0.0,593.71,139.31,23.73,collector,True
+38,BRYANT ROAD,100m east of Te Rapa Rd,Both,7500.0,2023,1734,0.0,654.82,318.83,15.23,collector,False
+48,FOREST LAKE ROAD,Between Holden Ave and Steele Rd,Both,11600.0,2023,1448,0.0,1012.79,335.35,26.09,arterial,False
+49,BEERESCOURT ROAD,45m north of Galbraith Ave,Both,5700.0,2023,6709,0.0,497.66,790.36,11.53,collector,True
+50,VICTORIA STREET,95m west of Maeroa Rd - opposite Trevellyn,Both,12300.0,2023,3167,0.0,1073.91,764.34,10.21,arterial,False
+52,NEWCASTLE ROAD,68m west of Ellicott Rd,Both,5600.0,2023,1784,0.0,488.93,410.35,3.71,collector,False
+53,ROTOKAURI ROAD,93m east of Lugton St,Both,5300.0,2023,6294,0.0,462.74,598.71,5.9,arterial,True
+54,NEWCASTLE ROAD,Between The Dales and Dunvegan Pl,Both,4900.0,2023,1768,0.0,427.82,603.33,7.73,collector,False
+56,RIFLE RANGE ROAD,Between Aberdeen Dr and Johnson St - opposite Swarbrick Park,Both,9100.0,2023,1968,0.0,794.52,1368.56,17.46,trunk,False
+190,TE AROHA STREET,160m east of River Rd,Both,4700.0,2023,5517,0.0,410.36,1017.45,22.72,collector,True
+191,KAHIKATEA DRIVE,147m west of Wickham St,Both,4900.0,2023,3524,0.0,427.82,1352.78,31.0,trunk,False
+193,BREMWORTH AVENUE,Between Dalton Cres (W) and Dalton Cres (E),Both,900.0,2023,5678,0.0,78.58,14.18,9.46,local,True
+194,LAKE DOMAIN DRIVE,Innes Common - Between Killarney Rd and Innes Common Entrance,Both,4600.0,2023,16,0.0,401.62,329.75,3.76,local,False
+197,GRANDVIEW ROAD,Between Bartholomew Dr and Hyde Ave,Both,3700.0,2023,2025,0.0,323.05,176.39,9.28,collector,True
+198,BRYMER ROAD,83m west of Glenside Rise ,Both,2400.0,2023,1858,0.0,209.54,323.0,6.95,collector,False
+200,DINSDALE ROAD,75m west of Lachlan Dr,Both,2900.0,2023,2434,0.04,253.2,61.21,15.31,collector,False
+205,THACKERAY STREET,Between Pembroke Ln and Ruakiwi Rd,Both,4100.0,2023,6080,0.0,357.97,164.98,11.93,local,False
+9,CROSBY ROAD,100m east of Hukanui Rd,Both,5000.0,2023,3867,0.0,436.55,148.29,16.86,collector,True
+10,TRAMWAY ROAD,Between Mardon Rd and Alderson Rd,Both,3200.0,2023,1694,0.0,279.39,540.18,12.88,collector,True
+13,HUKANUI ROAD,70m north of Crosby Rd,Both,13900.0,2023,778,0.0,1213.6,553.99,22.19,arterial,True
+16,PEACHGROVE ROAD,Between Holland Rd and Insoll Ave,Both,13600.0,2023,6900,0.0,1187.41,970.81,6.59,arterial,False
+22,BOUNDARY ROAD,40m west of Heaphy Tce/Boundary Rd RAB,Both,22000.0,2023,3232,0.0,1920.81,1701.16,5.16,arterial,False
+32,WILLOUGHBY STREET,Between  Mill St and Abbotsford St,Both,4000.0,2023,5709,0.0,349.24,85.6,17.88,arterial,False
+33,GARNETT AVENUE,100m north of Storey Ave,Both,3800.0,2023,3637,0.0,331.78,764.92,18.5,local,True
+112,COLLINGWOOD STREET,50m east Ruakiwi Rd,Both,3800.0,2023,1623,0.0,331.78,586.06,11.87,collector,True
+113,RUAKIWI ROAD,40m west of Hill St,Both,15100.0,2023,5296,0.0,1318.38,1028.02,8.48,arterial,False
+121,ROSTREVOR STREET,Between Victoria St and Harwood St,Both,4300.0,2023,120,0.0,375.43,45.1,22.78,collector,False
+130,RIVER ROAD,61m north of Te Aroha St - southern end of Railway/Claudelands Rd Overbridge,Both,12400.0,2023,6496,0.0,1082.64,1838.05,19.77,collector,False
+138,RUAKIWI ROAD,Between Clarence St and Thackeray St,Both,7000.0,2023,5292,0.0,611.17,365.6,11.11,arterial,False
+139,LAKE DOMAIN DRIVE,73m north of Killarney Rd,Both,6300.0,2023,23,0.0,550.05,759.27,8.18,local,True
+140,PALMERSTON STREET,Between Manning St and Cobham Dr Overbridge,Both,9100.0,2023,5048,0.0,794.52,624.51,6.38,collector,True
+213,QUEEN STREET,Between Upper Kent St and Queens Park Cres,Both,8800.0,2023,5169,0.0,768.32,290.04,20.79,arterial,True
+214,ELLIS STREET,Between Glennis Pl and Peregrine Pl,Both,3200.0,2023,5941,0.0,279.39,171.39,7.19,local,False
+217,RIMU STREET,75m west of Lafferty St,Both,1800.0,2023,1754,0.28,157.16,517.63,19.62,local,True
+218,TOMIN ROAD,Between Ohaupo Rd RAB and Glenview Tce,Both,5200.0,2023,2728,0.0,454.01,466.5,0.58,collector,False
+223,MASTERS AVENUE,Between Defoe Ave and Morris Rd,Both,3600.0,2023,1704,0.0,314.31,51.22,19.46,local,True
+235,DIXON ROAD,100m m south of Dixon Rd/Waterford Rd/Edgeview Cres RAB,Both,1200.0,2023,6645,0.03,104.77,247.62,10.76,collector,True
+236,PEACOCKES ROAD,100m east of Peacockes Lane,Both,800.0,2019,1715,0.0,69.85,0.0,11.82,collector,False
+237,OLD FARM ROAD,100m east of Wairere Dr,Both,4700.0,2023,4979,0.0,410.36,699.72,12.28,local,True
+243,BAVERSTOCK ROAD,Between Farnborough Dr and Wexford Rise,Both,2100.0,2023,874,0.0,183.35,73.13,9.73,collector,True
+251,TOTARA DRIVE,120m north of Challinor St,Both,2100.0,2023,3209,0.0,183.35,180.15,0.24,collector,False
+252,CALLUM BRAE DRIVE,North of Callum Brae Dr/Cairns Cres RAB,Both,2300.0,2023,2305,0.0,200.81,357.72,9.39,collector,True
+260,WENTWORTH DRIVE,Between Innswood Pl and Woodham Pl,Both,1300.0,2023,2978,0.0,113.5,66.33,4.98,collector,True
+262,BARRINGTON DRIVE,50m north of The Ford,Both,1100.0,2023,1576,0.0,96.04,127.37,2.96,collector,True
+267,CUMBERLAND DRIVE,Between Sylvester Cres (W) and Sylvester Cres (E),Both,2100.0,2023,6140,0.0,183.35,193.76,0.76,collector,False
+268,PETERSBURG DRIVE,65m east of Karl Michael Cres on western side of bridge,Both,1100.0,2023,1167,0.0,96.04,281.37,13.49,local,True
+269,MAGELLAN RISE,95 m east of Mataroa Cres,Both,2900.0,2023,2340,0.0,253.2,319.06,3.89,collector,False
+277,HARE PUKE DRIVE,80m north of Borman Rd/Hare Puke Rd RAB,Both,800.0,2023,6464,0.0,69.85,13.38,8.75,collector,True
+278,CAVERSHAM DRIVE,50m south of Thomas Rd,Both,2300.0,2023,2256,0.0,200.81,38.29,14.86,collector,False
+279,RUAKURA ROAD,350m east of Nottingham Dr,Both,13300.0,2023,147,0.0,1161.22,1145.3,0.47,arterial,True
+185,WAIRERE DRIVE,Between Resolution Dr and Hukanui Rd,Both,24400.0,2023,6794,0.0,2130.36,2177.44,1.01,arterial,True
+SP-Anza550,ANZAC PARADE,Between Memorial Dr and Von Tempky St,Both,28000.0,2019,34,0.0,2444.67,980.08,35.39,arterial,False
+SP-Arth1050,ARTHUR PORTER DRIVE,Between Clem Newby Rd and Te Kowhai Rd,Both,6000.0,2018,6696,0.0,523.86,268.87,12.81,local,True
+SP-Arth850N,ARTHUR PORTER DRIVE,Between Mid Block and Ruffell Rd,North,1000.0,2018,6695,4.16,87.31,268.87,13.61,local,True
+SP-Arth850S,ARTHUR PORTER DRIVE,Between Mid Block and Ruffell Rd,South,950.0,2018,6695,5.84,82.94,0.0,12.88,local,False
+SP-Arth205,ARTHUR PORTER DRIVE,Between Wairere Dr and width change,Both,6700.0,2018,6689,2.74,584.97,304.67,13.29,local,False
+SP-Arth150S,ARTHUR PORTER DRIVE,Between Te Kowhai Rd and Mid Block,South,1100.0,2018,6688,3.42,96.04,0.0,13.86,local,True
+SP-Arth150N,ARTHUR PORTER DRIVE,Between Te Kowhai Rd and Mid Block,North,1150.0,2018,6688,6.44,100.41,304.67,14.35,local,False
+SP-Barr130,BARRINGTON DRIVE,Between Farleigh Cl and Heathfield Ave,Both,1900.0,2019,1570,0.0,165.89,171.93,0.47,collector,True
+SP-Brym1917,BRYMER ROAD,Between Bagust Rd and Rotokauri Rd - north of Zoo entrance,Both,500.0,2018,1868,0.0,43.65,254.13,17.25,collector,False
+SP-Brym1706,BRYMER ROAD,Between Bagust Rd and Rotokauri Rd - south of Zoo entrance,Both,800.0,2018,1868,0.0,69.85,254.13,14.48,collector,True
+SP-Case50,CASEY AVENUE,Between Ranfurly Ave and Moule Pl,Both,1400.0,2019,5838,0.0,122.23,705.83,28.68,local,False
+SP-Clar1000,CLARKIN ROAD,Between Bankwood Rd and Le Quesne Pl,Both,7400.0,2019,5890,0.0,646.09,985.7,11.89,arterial,False
+SP-Clar710,CLARKIN ROAD,Between Sare Cres and Heaphy Tce,Both,8500.0,2019,5903,0.0,742.13,515.05,9.06,arterial,False
+SP-Clar30,CLARKIN ROAD,Between Hukanui Rd and Douglas Cres,Both,9100.0,2019,5898,0.0,794.52,769.51,0.89,arterial,True
+SP-Craw260,CRAWSHAW DRIVE,Between Aileen Pl and Pringle Pl,Both,1100.0,2019,3861,0.0,96.04,306.89,14.85,local,True
+SP-Craw350,CRAWSHAW DRIVE,Between Pringle Pl and Lloyd Dr,Both,700.0,2019,3859,0.0,61.12,209.33,12.75,local,False
+SP-Cros360,CROSBY ROAD,Between Winstone Ave and Sussex St,Both,3500.0,2018,3870,0.0,305.58,522.04,10.64,collector,False
+SP-Fox1060,FOX STREET,Between Wellington St and Cook St,Both,1000.0,2019,4170,0.0,87.31,19.1,9.35,local,True
+SP-Gord950,GORDONTON ROAD,Between Darjon Dr and Puketaha Rd,Both,7900.0,2019,6822,0.0,689.75,1499.91,24.48,arterial,True
+SP-Gord1600,GORDONTON ROAD,Between Puketaha Rd and Thomas Rd,Both,6700.0,2019,6829,0.0,584.97,1129.76,18.61,arterial,True
+SP-Gord1950,GORDONTON ROAD,Between Puketaha Rd and Thomas Rd,Both,6500.0,2019,6829,0.0,567.51,1129.76,19.3,arterial,False
+SP-Gord2040N,GORDONTON ROAD,Between Puketaha Rd and Thomas Rd,North,1600.0,2019,6829,0.0,139.7,435.8,17.46,arterial,True
+SP-Gord2070S,GORDONTON ROAD,Between Puketaha Rd and Thomas Rd,South,2000.0,2019,6829,0.0,174.62,693.96,24.92,arterial,False
+SP-Gord2150,GORDONTON ROAD,Between Thomas Rd and Borman Rd,Both,4700.0,2019,6830,0.0,410.36,784.85,15.32,arterial,True
+SP-Gran540,GRANDVIEW ROAD,Between Wall St and Holmes St,Both,7200.0,2019,2018,0.0,628.63,12.38,34.42,collector,False
+SP-Gran600,GRANDVIEW ROAD,Between Wall St and Holmes St,Both,7100.0,2019,2018,0.0,619.9,12.38,34.17,collector,False
+SP-Hamm280,HAMMOND STREET,Between Park Tce and Palmerston St,Both,2600.0,2019,4307,0.0,227.01,155.52,5.17,local,True
+SP-Horn480,HORNE STREET,Between Tidd St and Park Tce,Both,2300.0,2019,4409,0.0,200.81,30.05,15.89,local,False
+SP-Heat440,HEATH STREET,Between Croall Cres and Mahana Rd,Both,2100.0,2019,4343,0.0,183.35,123.92,4.79,local,True
+SP-Huds20,HUDSON STREET,Between Chesterman Rd and Balfour Cres,Both,800.0,2019,2519,0.0,69.85,0.08,11.8,local,False
+SP-Leth110,LETHBORG STREET,Between Kahikatea Dr and Sheila Pl,Both,600.0,2019,2549,0.0,52.39,15.8,6.27,local,False
+SP-MacF530,MACFARLANE STREET,Between Naylor St and Onslow St,Both,800.0,2019,4722,0.0,69.85,93.36,2.6,local,False
+SP-Mast200,MASTERS AVENUE,Between Corbett Ave and Mansel Ave,Both,4200.0,2019,1696,0.0,366.7,661.05,12.98,local,False
+SP-Mear320,MEARS ROAD,Between English St and Cecil St,Both,500.0,2019,4882,0.0,43.65,0.0,9.34,local,True
+SP-Memo220,MEMORIAL DRIVE,Between River Rd and Anzac Pde,Both,9000.0,2019,4895,0.0,785.79,980.57,6.55,local,True
+SP-Rive8400,RIVER ROAD,Between Featherstone Dr and Te Huia Dr,Both,5700.0,2019,6569,0.0,497.66,421.84,3.54,arterial,False
+SP-Rive8680,RIVER ROAD,Between Te Huia Dr and Riverlinks Ln,Both,5600.0,2019,6567,0.0,488.93,563.45,3.25,arterial,True
+SP-Rive8700,RIVER ROAD,Between Te Huia Dr and Riverlinks Ln,Both,5300.0,2019,6567,0.0,462.74,563.45,4.45,arterial,False
+SP-Rive8725,RIVER ROAD,Between Te Huia Dr and Riverlinks Ln,Both,5600.0,2019,6567,0.0,488.93,563.45,3.25,arterial,True
+SP-Rive9380,RIVER ROAD,Between Riverlinks Ln and Kay Rd,Both,5400.0,2019,6584,0.0,471.47,592.48,5.25,arterial,False
+SP-Rive9500,RIVER ROAD,Between Riverlinks Ln and Kay Rd,Both,5200.0,2019,6584,0.0,454.01,592.48,6.05,arterial,True
+SP-Ruff620,RUFFELL ROAD,Between Railway and width change,Both,1900.0,2018,152,1.42,165.89,245.07,5.52,local,False
+SP-Sand600,SANDWICH ROAD,Between Beadle Pl and Totara Dr,Both,5700.0,2019,5326,0.0,497.66,735.84,9.59,collector,False
+SP-Sand1750,SANDWICH ROAD,Between St Andrews Tce and Warwick Ave,Both,6200.0,2019,5317,0.0,541.32,588.53,1.99,collector,True
+SP-Silv1690,SILVERDALE ROAD,Between Masters Ave and Ashbury Ave,Both,6000.0,2019,2672,0.0,523.86,331.54,9.3,collector,False
+SP-Ston450,STONELEIGH DRIVE,Between Logan Dr and Milford Pl,Both,500.0,2019,3290,0.0,43.65,176.86,12.69,local,False
+SP-TeKo480,TE KOWHAI ROAD EAST,Between Tasman Rd and Arthur Porter Dr,Both,7100.0,2018,6698,0.0,619.9,43.95,31.61,arterial,False
+SP-TheB180,THE BOULEVARD,Between Kahu Cres and Norman Haywood Pl,Both,4000.0,2018,211,0.0,349.24,0.0,26.43,local,True
+SP-Vict125,VICTORIA STREET,Between Macdiarmid Rd and Maeroa Rd (north of crossing),Both,15150.0,2019,3168,0.0,1322.74,764.34,17.29,arterial,True
+SP-Vict175S,VICTORIA STREET,Between Macdiarmid Rd and Maeroa Rd (northside at crossing),South,7850.0,2019,3167,5.0,685.38,294.08,17.68,arterial,False
+SP-Vict180N,VICTORIA STREET,Between Macdiarmid Rd and Maeroa Rd (southside at crossing),North,6900.0,2019,3167,5.0,602.44,470.26,5.71,arterial,True
+SP-Vict225,VICTORIA STREET,Between Macdiarmid Rd and Maeroa Rd (south of crossing),Both,15250.0,2019,3167,0.0,1331.47,764.34,17.52,arterial,False
+SP-Vict2630N,VICTORIA STREET,Between Alma St and Collingwood St,North,3500.0,2019,3141,5.0,305.58,133.6,11.61,local,True
+SP-Vict2630S,VICTORIA STREET,Between Alma St and Collingwood St,South,4500.0,2019,3141,5.0,392.89,23.5,25.6,local,False
+SP-Vict2790S,VICTORIA STREET,Between Alma St and Collingwood St,South,4100.0,2019,3144,5.0,357.97,23.5,24.22,local,True
+SP-Vict2810N,VICTORIA STREET,Between Alma St and Collingwood St,North,3600.0,2019,3144,5.0,314.31,133.6,12.08,local,False
+SP-Wair2280E,WAIRERE DRIVE,Between River Rd and Resolution Dr,East,5700.0,2019,6792,7.5,497.66,862.53,13.99,arterial,True
+SP-Wair2280W,WAIRERE DRIVE,Between River Rd and Resolution Dr,West,9100.0,2019,6792,7.5,794.52,1664.12,24.8,arterial,False
+SP-Wair4600E,WAIRERE DRIVE,Between Raungawari Dr and Huntington Dr,East,4400.0,2019,6784,7.5,384.16,1015.85,23.88,arterial,True
+SP-Wair4600W,WAIRERE DRIVE,Between Raungawari Dr and Huntington Dr,West,4200.0,2019,6784,7.5,366.7,865.33,20.09,arterial,False
+SP-Wals200,WALSH STREET,Between Huia Ave and Kiwi Ave,Both,600.0,2019,5638,0.0,52.39,41.05,1.66,local,True
+SP-Wilt350,WILTSHIRE DRIVE,Between St James Dr and Rosewood Ct,Both,800.0,2019,3357,0.0,69.85,37.44,4.43,local,False
+SP-Ward398,WARD STREET,between Anglesea St and Tristram St,Both,3900.0,2022,3259,0.0,340.51,303.45,2.07,collector,True
+SP-Urli525,URLICH AVENUE,Outside No. 59 Urlich Ave,Both,2000.0,2023,2731,0.0,174.62,37.98,13.25,local,False
+SP-Brym27,BRYMER ROAD,North of Newcastle/Grandview/Brymer RAB,Both,3500.0,2022,1857,0.0,305.58,353.39,2.63,collector,True
+SP-Newc1604,NEWCASTLE ROAD,South of Newcastle/Grandview/Brymer RAB,Both,5000.0,2022,1778,0.0,436.55,418.59,0.87,collector,True
+SP-Gran1752,GRANDVIEW ROAD,West of Newcastle/Grandview/Brymer RAB,Both,1500.0,2022,2026,0.0,130.96,101.35,2.75,collector,True
+SP-Gran1701,GRANDVIEW ROAD,East of Newcastle/Grandview/Brymer RAB,Both,3100.0,2022,2011,0.0,270.66,202.51,4.43,collector,False
+SP-Hamm35,HAMMOND STREET,Outside #36 Hammond St,Both,2200.0,2023,4310,0.0,192.08,128.23,5.05,local,False
+SP-Hect295,HECTOR DRIVE,Outside #30 Hector Dr,Both,1100.0,2023,1300,0.63,96.04,66.16,3.32,local,False
+SP-Rhod205,RHODE STREET,Outside #16 Rhode St,Both,400.0,2023,2651,0.0,34.92,55.49,3.06,local,True
+SP-Garn450,GARNETT AVENUE,South of Garnett/Ken Browne/Minogue RAB,Both,3500.0,2022,3643,0.0,305.58,744.36,19.15,local,False
+SP-Stor760,STOREY AVENUE,Outside and between #8 & #10 Storey Ave,Both,1800.0,2022,3770,0.0,157.16,111.8,3.91,local,False
+SP-Stor540,STOREY AVENUE,40km Zone outside # 54 Storey Ave,Both,1500.0,2022,3768,0.0,130.96,145.48,1.23,local,False
+SP-Hint180,HINTON AVENUE,Outside #20 Hinton Ave,Both,300.0,2022,4379,0.0,26.19,53.36,4.31,local,False
+SP-Jell431,JELLICOE DRIVE,Outside #39 Jellicoe Dr,Both,500.0,2022,4484,0.0,43.65,18.04,4.61,local,True
+SP-Jell190,JELLICOE DRIVE,Outside #7 Jellicoe Dr,Both,1200.0,2022,4480,0.0,104.77,46.82,6.66,local,False
+SP-Plun97,PLUNKET TERRACE,Outside #5 Plunket Tce,Both,300.0,2022,5121,0.0,26.19,29.14,0.56,local,True
+SP-Mast417,MASTERS AVENUE,Outside #33 Masters Ave,Both,4900.0,2022,1697,0.0,427.82,556.38,5.8,local,True
+SP-Rive542,RIVER ROAD,"Outside #214 River Rd, 67m north of O'Neill St",Both,12000.0,2022,6504,0.0,1047.72,1388.94,9.78,collector,True
+SP-Wair3875W,WAIRERE DRIVE,East of Wairere/Hukanui RAB,West,9800.0,2022,6783,5.0,855.63,1064.47,6.74,arterial,False
+SP-Wair3790E,WAIRERE DRIVE,West of Wairere/Hukanui RAB,East,11700.0,2022,6800,5.0,1021.52,1158.2,4.14,arterial,False
+SP-Wair3790W,WAIRERE DRIVE,West of Wairere/Hukanui RAB,West,12400.0,2022,6800,5.0,1082.64,1022.01,1.87,arterial,True
+SP-Huka2485N,HUKANUI ROAD,North of Wairere/Hukanui RAB,North,7700.0,2022,795,5.0,672.28,371.12,13.19,arterial,False
+SP-Huka2485S,HUKANUI ROAD,North of Wairere/Hukanui RAB,South,6400.0,2022,795,5.0,558.78,910.09,12.96,arterial,True
+SP-Huka2400N,HUKANUI ROAD,South of Wairere/Hukanui RAB,North,9400.0,2022,794,5.0,820.71,432.6,15.5,arterial,True
+SP-Cobh180N,COBHAM DRIVE,South of Cobham/Tristram RAB,North,10200.0,2023,7187,5.0,890.56,2233.21,33.97,trunk,True
+SP-Cobh160S,COBHAM DRIVE,South of Cobham/Tristram RAB,South,6700.0,2023,6358,5.0,584.97,804.35,8.32,trunk,False
+SP-Cobh80W,COBHAM DRIVE,East of Cobham/Tristram RAB,West,4100.0,2023,6359,5.0,357.97,647.58,12.92,trunk,True
+SP-Cobh80E,COBHAM DRIVE,East of Cobham/Tristram RAB,East,8200.0,2023,6359,5.0,715.94,1098.7,12.71,trunk,False
+SP-Tris35N,TRISTRAM STREET,North of Cobham/Tristram RAB,North,9500.0,2023,749,5.0,829.44,1134.51,9.74,arterial,True
+SP-Tris35S,TRISTRAM STREET,North of Cobham/Tristram RAB,South,8000.0,2023,749,5.0,698.48,156.77,26.2,arterial,False
+SP-Boun1235,BOUNDARY ROAD,Outside #7 Boundary Rd,Both,21600.0,2022,3237,0.0,1885.89,1748.09,3.23,arterial,False
+SP-Lewi510,LEWIS STREET,Outside #69 Lewis St,Both,1700.0,2023,4651,0.0,148.43,120.68,2.39,collector,True
+SP-Rifl875,RIFLE RANGE ROAD,Outside #47/49 Rifle Range Rd (5m south of pedestrian island),Both,10100.0,2023,1980,0.0,881.83,1404.07,15.45,trunk,False
+SP-Tram825,TRAMWAY ROAD,Outside #211 Tramway Rd,Both,2800.0,2022,1682,0.0,244.47,565.69,15.96,collector,False
+SP-Maho265,MAHOE STREET,Outside #39 Mahoe St,Both,3500.0,2022,4746,0.0,305.58,698.72,17.54,local,False
+SP-Maho713,MAHOE STREET,Outside #115 Mahoe St,Both,2400.0,2022,4750,0.0,209.54,378.77,9.87,local,False
+SP-Pris405,PRISK STREET,Outside #9 Prisk St,Both,1500.0,2022,5155,0.0,130.96,77.34,5.25,local,False
+SP-Yvon340,YVONNE STREET,Outside #43 Yvonne St,Both,400.0,2023,668,0.0,34.92,7.71,5.9,local,True
+SP-Moun525,MOUNTVIEW ROAD,Outside #43 Mountview Rd,Both,1900.0,2023,4935,0.0,165.89,401.7,14.0,local,False
+SP-Ward315,WARD STREET,Between Kmart & Warehouse Carpark Entrances/Exits,Both,3500.0,2022,3259,0.0,305.58,303.45,0.12,collector,False
+SP-Ruak230E,RUAKURA ROAD,Across from Hida Ross Entrance,East,8200.0,2022,144,5.0,715.94,530.03,7.45,arterial,False
+SP-Ruak245W,RUAKURA ROAD,East of Hida Ross Entrance,West,6700.0,2022,144,5.0,584.97,650.96,2.65,arterial,True
+SP-Stor795,STOREY AVENUE,Outside #7 Storey Ave,Both,1800.0,2023,3770,0.0,157.16,111.8,3.91,local,True
+SP-Stor590,STOREY AVENUE,Outside #42 Storey Ave,Both,1800.0,2022,3771,0.0,157.16,152.35,0.39,local,True
+SP-Stor375,STOREY AVENUE,Outside #66 Storey Ave,Both,4400.0,2022,3767,0.0,384.16,665.71,12.29,local,True
+SP-Quee625,QUEENS AVENUE,Outside #21 Queens Ave,Both,10600.0,2022,5167,0.0,925.48,354.96,22.55,arterial,False
+SP-Quee500,QUEENS AVENUE,Outside #43 Queens Ave,Both,10500.0,2022,5169,0.0,916.75,290.04,25.51,arterial,True
+SP-Ingl190,INGLETON TERRACE,On the western side of #4 Ingleton Tce driveway entrance,Both,200.0,2022,635,0.0,17.46,556.07,31.81,local,True
+SP-Gord35S,GORDONTON ROAD,30m north of the Wairere/Gordonton/Pardoa/Crosby RAB,South,7800.0,2022,6818,3.05,681.02,823.52,5.2,arterial,False
+SP-Pard35W,PARDOA BOULEVARD,30m east of the Wairere/Gordonton/Pardoa/Crosby RAB,West,6200.0,2022,328,3.77,541.32,54.54,28.2,arterial,False
+SP-Wair35N,WAIRERE DRIVE,30m south of the Wairere/Gordonton/Pardoa/Crosby RAB,North,9700.0,2022,6763,8.74,846.9,1157.6,9.81,arterial,True
+SP-Wair5590E,WAIRERE DRIVE,30m west of the Wairere/Gordonton/Pardoa/Crosby RAB,East,9500.0,2022,6767,11.41,829.44,1387.55,16.76,arterial,True
+SP-Maho360,MAHOE STREET,Outside #53 Mahoe St,Both,3500.0,2022,4746,0.0,305.58,698.72,17.54,local,True
+SP-Boun575,BOUNDARY ROAD,Outside #81 Boundary Rd (west of traffic island),Both,16800.0,2022,3233,0.0,1466.8,1160.39,8.45,arterial,True
+SP-Radi205,RADIATA STREET,Outside #15 Radiata St - west of raised platform,Both,900.0,2022,5180,0.0,78.58,119.49,4.11,collector,True
+SP-Mard260,MARDON ROAD,Outside #45 Mardon Rd,Both,2100.0,2022,4741,0.0,183.35,211.1,1.98,collector,True
+SP-Coll700,COLLINS ROAD,80m west of Deanwell Ave,Both,6100.0,2022,1608,0.0,532.59,564.0,1.34,collector,False
+SP-Wair1290N,WAIRERE DRIVE,Opposite Henry St - north of pedestrian crossing,North,4400.0,2022,6744,7.19,384.16,912.11,20.74,arterial,True
+SP-Clyd1590,CLYDE STREET,Outside #274a Clyde St - west of pedestrian crossing,Both,12900.0,2022,1904,0.0,1126.29,906.55,6.89,collector,True
+SP-Craw395,CRAWSHAW DRIVE,Outside #32 Crawshaw Dr,Both,600.0,2022,3859,0.0,52.39,209.33,13.72,local,True
+SP-Gran580,GRANDVIEW ROAD,Outside #74 Grandiew Rd - east of raised platform,Both,6600.0,2022,2018,0.0,576.24,12.38,32.87,collector,True
+SP-Disc900,DISCOVERY DRIVE,Outside #91 Discovery Dr - east of raised platform,Both,3300.0,2022,3681,0.0,288.12,455.87,8.7,arterial,False
+SP-Silv1183,SILVERDALE ROAD,Outside shops (north of signalised crossing),Both,6900.0,2023,2673,0.0,602.44,530.55,3.02,collector,False
+SP-Silv1630,SILVERDALE ROAD,Outside # 63a Silverdale Rd (north of pedestrian zebra crossing),Both,4500.0,2023,2672,0.0,392.89,331.54,3.22,collector,True
+SP-Hyde60,HYDE AVENUE,Outside #67 Hyde Ave,Both,3900.0,2023,4429,0.0,340.51,321.89,1.02,local,False
+SP-Hobs148,HOBSON STREET,Outside # 21 Hobson St,Both,800.0,2023,29,0.0,69.85,169.78,9.13,local,True
+SP-Reso1890S,RESOLUTION DRIVE,40m south of Resolution/Borman RAB,South,6500.0,2022,1915,10.0,567.51,298.21,12.94,arterial,False
+SP-Reso1470N,RESOLUTION DRIVE,40m north of Resolution/Discovery/Farringdon RAB,North,6300.0,2022,1916,10.0,550.05,646.08,3.93,arterial,True
+SP-Reso930N,RESOLUTION DRIVE,40m north of Resolution/Thomas RAB,North,9900.0,2022,1908,10.0,864.37,888.34,0.81,arterial,True
+SP-Reso930S,RESOLUTION DRIVE,40m north of Resolution/Thomas RAB,South,8100.0,2022,1908,10.0,707.21,1194.93,15.81,arterial,False
+SP-Reso1340S,RESOLUTION DRIVE,40m south of Resolution/Discovery/Farringdon RAB,South,8200.0,2022,1911,10.0,715.94,1176.04,14.96,arterial,False
+SP-Reso1470S,RESOLUTION DRIVE,40m north of Resolution/Discovery/Farringdon RAB,South,6500.0,2022,1916,10.0,567.51,651.29,3.39,arterial,False
+SP-Reso1890N,RESOLUTION DRIVE,40m south of Resolution/Borman RAB,North,6300.0,2022,1915,10.0,550.05,319.37,11.06,arterial,True
+SP-Reso800N,RESOLUTION DRIVE,40m south of Resolution/Thomas RAB,North,10500.0,2022,1910,10.0,916.75,854.38,2.1,arterial,True
+SP-Reso800S,RESOLUTION DRIVE,40m south of Resolution/Thomas RAB,South,10500.0,2022,1910,10.0,916.75,1229.29,9.54,arterial,False
+SP-Wair1290S,WAIRERE DRIVE,Opposite Henry St - north of pedestrian crossing,South,5500.0,2022,6744,2.81,480.2,1145.7,23.34,arterial,False
+SP-Fair1047,FAIRVIEW STREET,Outside #116 Fairview St,Both,2400.0,2022,3112,0.0,209.54,329.8,7.32,collector,True
+SP-Fair685,FAIRVIEW STREET,Outside #69 Fairview St,Both,2400.0,2022,3116,0.0,209.54,387.82,10.32,collector,False
+SP-Fair506,FAIRVIEW STREET,Outside #51 Fairview St,Both,1900.0,2022,3111,0.0,165.89,470.58,17.08,collector,True
+SP-Fair217,FAIRVIEW STREET,Outside #19 Fairveiw St,Both,1600.0,2022,3110,0.0,139.7,346.76,13.28,collector,False
+SP-Powe293,POWELLS ROAD,Outside #27 Powells Rd,Both,3900.0,2022,2622,0.0,340.51,387.88,2.48,collector,False
+SP-Powe548,POWELLS ROAD,Outside #62 Powells Rd,Both,2800.0,2022,2629,0.0,244.47,164.03,5.63,collector,True
+SP-Waiw452,WAIWHEROWHERO DRIVE,Outside #43 Waiwherowhero Dr,Both,300.0,2022,383,0.0,26.19,5.37,5.24,local,False
+SP-Mear482,MEARS ROAD,Outside #52 Mears Rd,Both,100.0,2023,4882,0.0,8.73,0.0,4.18,local,False
+SP-Mear272,MEARS ROAD,Outside #28 Mears Rd,Both,300.0,2022,4882,0.0,26.19,0.0,7.24,local,False
+SP-Ceci398,CECIL STREET,Outside #41 Cecil St,Both,200.0,2023,5849,0.0,17.46,0.11,5.85,local,True
+SP-Sand632,SANDWICH ROAD,Outside #213 Sandwich Rd,Both,5800.0,2022,5326,0.0,506.4,735.84,9.21,collector,True
+SP-Sand830,SANDWICH ROAD,Between Cecil St and Maill Rd,Both,8100.0,2022,5330,0.0,707.21,733.6,0.98,collector,False
+SP-Smit160,SMITH STREET,outside #26 Smith St,Both,800.0,2023,5419,0.0,69.85,1.66,11.4,local,True
+SP-Cunn400,CUNNINGHAM ROAD,outside #43 Cunningham Rd near Kea crossing,Both,1400.0,2023,6723,0.0,122.23,88.38,3.3,local,True
+SP-Maer1130,MAEROA ROAD,outside #177 Maerora Rd near pedestrian crossing,Both,6500.0,2023,1804,0.0,567.51,712.14,5.72,collector,True
+SP-Bruc606,BRUCE AVENUE,outside #63 Bruce Ave near Kea crossing,Both,1000.0,2023,5780,0.0,87.31,90.97,0.39,collector,False
+SP-Urli490,URLICH AVENUE,outside #70 Urlich Ave,Both,2000.0,2023,2734,0.0,174.62,37.03,13.37,local,True
+SP-Hill810,HILLCREST ROAD,outside # 96 Hillcrest Rd near St Johns College,Both,4700.0,2023,4368,0.0,410.36,276.34,7.23,collector,True
+SP-Aber630,ABERDEEN DRIVE,outside #64 Aberdeen Dr,Both,3300.0,2023,5616,0.0,288.12,470.82,9.38,collector,True
+SP-Sedd1310,SEDDON ROAD,outside #153 Seddon Rd,Both,2400.0,2023,1849,0.0,209.54,629.93,20.52,collector,True
+SP-Hors125,HORSHAM DOWNS ROAD,south of Pedestrian Crossing,Both,12400.0,2023,6102,1.79,1082.64,777.09,10.02,arterial,True
+476,THOMAS ROAD,west of Gordonton Rd,Both,8300.0,2023,6185,0.0,724.67,486.37,9.68,arterial,False
+461,BORMAN ROAD,west of Turakina Rise/Borman Rd Signalised Intersection,Both,8900.0,2023,6972,0.0,777.06,160.31,28.49,arterial,True
+462,BORMAN ROAD,east of Turakina Rise/Borman Rd Signalised Intersection,Both,7100.0,2023,7224,0.0,619.9,175.27,22.3,arterial,False

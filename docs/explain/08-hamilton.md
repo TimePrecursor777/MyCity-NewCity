@@ -45,6 +45,27 @@ Six parameters are fitted, each with a physical meaning:
 
 Results are in `data/hamilton/benchmark/` and in the Scores and Help panels of the app.
 
+## How good is it today?
+
+Full-accuracy run of the calibrated baseline (1,112 zones, equilibrium gap 1e-4):
+
+| Check | Before calibration (SA2 zones) | Calibrated (SA1 zones) | Common target |
+|---|---|---|---|
+| Count sites with GEH < 5 | 16% | 26% (held-back sites 27%) | ≥ 85% |
+| R² modelled vs counted | 0.47 | 0.53 | > 0.90 |
+| Total modelled ÷ counted | 1.26 | 0.98 | 0.95–1.05 |
+| Travel times within ±15% | 16% | 36% | ≥ 85% |
+| Median travel-time error | −31% | −14% | ≈ 0% |
+
+Overall traffic is now the right size, and held-back sites score as well as
+the ones used for tuning, so the model is not memorising the data. But
+road-by-road it is not yet accurate enough for detailed design decisions.
+
+Two fitted values ended at the edge of their allowed range: arterial capacity
+(×0.5) and signal delay (0 s). That means the model is using capacity to make
+up for things it does not know (real lanes, roundabout delay), which is why
+the next steps below are about data, not more tuning.
+
 ## Known limits (and what fixes them)
 
 - **Lane counts are assumed.** Next step: lane data from OpenStreetMap or council
@@ -53,7 +74,7 @@ Results are in `data/hamilton/benchmark/` and in the Scores and Help panels of t
   explicit delay yet. Hamilton has many roundabouts.
 - **One car mode only.** Buses, walking and cycling are not separate choices
   yet, so the model can't yet show what happens when people switch modes.
-- **Gateway volumes for state highways** use defaults, because NZTA counts are
-  not loaded yet. NZTA's open traffic monitoring data is the next data source.
+- **Gateway volumes for state highways** use defaults. NZTA's traffic
+  monitoring counts are now downloaded (`load_nzta_counts`) but not yet used.
 - **Daily-to-peak conversion** uses one city-wide factor. Some roads peak
   harder than others.
