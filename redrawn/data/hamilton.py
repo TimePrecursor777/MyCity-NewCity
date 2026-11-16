@@ -430,11 +430,13 @@ def load_travel_times(raw: Path = RAW) -> list[dict]:
 # ---------------------------------------------------------------- build
 @register("importer", "hamilton")
 def build(raw: str | Path = RAW, zones: str = "sa1", buffer_m: float = 2500, gateways: bool = True,
-          use_osm: bool = True) -> City:
+          use_osm: bool = True, use_census: bool = True) -> City:
     """zones: "sa1" (about 1,100 small census areas, more accurate) or "sa2" (68 areas, faster).
 
     With `use_osm` and data/hamilton/osm_hamilton.json.gz present, OpenStreetMap adds
     roads the council file lacks, lane counts, roundabouts and state highway signals.
+    With `use_census` and the census commuter tables in data/hamilton/census/, real
+    home-to-work and home-to-school flows replace part of the gravity model.
     """
     raw = Path(raw)
     osm = load_osm() if use_osm else None
@@ -456,9 +458,68 @@ def build(raw: str | Path = RAW, zones: str = "sa1", buffer_m: float = 2500, gat
         city.meta["source"] += "; OpenStreetMap contributors (ODbL)"
     if gateways:
         add_gateways(city, boundary=city_boundary(raw), counts=load_all_counts(net, raw))
+    if use_census and (CENSUS / "travel_to_work_sa2_2023.csv").exists():
+        add_census(city, zones)
     # the Waikato River as a barrier for new-link moves: approximated by bridges' absence is not enough,
     # so use the river centreline if available in meta later (see roadmap)
     return city
+
+
+CENSUS = OUT / "census"
+CENSUS_ITEMS = {   # Stats NZ on ArcGIS Online (public copies of Data Finder tables 121988 and 121971)
+    "travel_to_work_sa2_2023.csv": "fedc12523d4f4da08f094cf13bb21807",
+    "travel_to_education_sa2_2023.csv": "1cc7c8d8e99e4e428c3359172f49effc",
+}
+SA2_POINTS_URL = ("https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/"
+                  "Statistical_Area_2_2025/FeatureServer/0/query")
+
+
+def download_census(folder: Path = CENSUS) -> None:
+    """Fetch the census commuter tables and a point for every SA2 in New Zealand."""
+    import urllib.request
+    from shapely.geometry import shape
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, item in CENSUS_ITEMS.items():
+        if not (folder / name).exists():
+            urllib.request.urlretrieve(f"https://www.arcgis.com/sharing/rest/content/items/{item}/data", folder / name)
+    pts = folder / "sa2_2025_points.csv"
+    if pts.exists():
+        return
+    rows, off = [], 0
+    while True:
+        q = (f"{SA2_POINTS_URL}?where=1%3D1&outFields=SA22025_V1_00,SA22025_V1_00_NAME_ASCII&outSR=2193"
+             f"&maxAllowableOffset=200&geometryPrecision=0&resultOffset={off}&resultRecordCount=1000&f=geojson")
+        d = json.load(urllib.request.urlopen(q, timeout=120))
+        for f in d["features"]:
+            if f["geometry"]:
+                g = shape(f["geometry"])
+                p = g.centroid if g.centroid.within(g) else g.representative_point()
+                rows.append((f["properties"]["SA22025_V1_00"], f["properties"]["SA22025_V1_00_NAME_ASCII"],
+                             round(p.x), round(p.y)))
+        if len(d["features"]) < 1000:
+            break
+        off += 1000
+    with open(pts, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["sa2_code", "name", "x", "y"])
+        w.writerows(rows)
+
+
+def add_census(city: City, zones: str = "sa1") -> dict:
+    """Attach census commuter flows (city.meta["census"]) for the census demand model."""
+    from ..demand.census import build_census
+    if zones == "sa1":
+        with open(OUT / "zones_sa1_2023.csv", encoding="utf-8") as fh:
+            sa2 = {r["code"]: r["sa2_code"] for r in csv.DictReader(fh)}
+        of = {z.id: sa2[z.code] for z in city.zones.values() if z.kind != "external" and z.code in sa2}
+    else:
+        of = {z.id: z.code for z in city.zones.values() if z.kind != "external" and z.code}
+    c = build_census(city, CENSUS / "travel_to_work_sa2_2023.csv", CENSUS / "travel_to_education_sa2_2023.csv",
+                     CENSUS / "sa2_2025_points.csv", of)
+    city.meta["census"] = c
+    city.meta["census_sa2"] = {str(k): v for k, v in of.items()}
+    city.meta["source"] += "; Stats NZ 2023 Census commuting by SA2"
+    return c["notes"]
 
 
 SIGNALS_URL = "https://services1.arcgis.com/R6s0QqCMQdwKY6yp/arcgis/rest/services/Traffic_Signal_Site_Location/FeatureServer/0"
@@ -666,9 +727,45 @@ def snap_to_roads(net: Network, counts: list[dict], kinds=("trunk", "motorway"),
     return out
 
 
-def load_all_counts(net: Network, raw: Path = RAW, near_council_m: float = 150.0) -> list[dict]:
-    """Council counts plus NZTA state highway sites the council does not already count."""
+def two_way_counts(counts: list[dict], pair_m: float = 80.0) -> list[dict]:
+    """Daily counts as two-way totals.
+
+    Over a whole day each direction carries about half the traffic, so a daily
+    count per direction says nothing about which way the morning peak runs.
+    Converting it to a peak hour in one direction would invent a 50/50 split.
+    Directions counted at the same place are added together; a lone direction
+    is doubled.
+    """
+    out, used = [], set()
+    for i, c in enumerate(counts):
+        if i in used:
+            continue
+        if c["direction"] == "Both":
+            out.append(c)
+            continue
+        mates = [j for j, o in enumerate(counts) if j != i and j not in used and o["direction"] not in ("Both", c["direction"])
+                 and o["year"] == c["year"] and _same_road(o["road"], c["road"])
+                 and math.dist((o["x"], o["y"]), (c["x"], c["y"])) < pair_m]
+        if mates:
+            j = min(mates, key=lambda j: math.dist((counts[j]["x"], counts[j]["y"]), (c["x"], c["y"])))
+            o = counts[j]
+            used.update((i, j))
+            out.append({**c, "site": f"{c['site']}+{o['site']}", "direction": "Both", "adt": c["adt"] + o["adt"],
+                        "where": c["where"], "x": (c["x"] + o["x"]) / 2, "y": (c["y"] + o["y"]) / 2})
+        else:
+            used.add(i)
+            out.append({**c, "direction": "Both", "adt": 2 * c["adt"], "where": c["where"] + " (one direction, doubled)"})
+    return out
+
+
+def load_all_counts(net: Network, raw: Path = RAW, near_council_m: float = 150.0, two_way: bool = True) -> list[dict]:
+    """Council counts plus NZTA state highway sites the council does not already count.
+
+    two_way: compare daily counts as two-way totals (see `two_way_counts`).
+    """
     hcc = load_counts(raw)
+    if two_way:
+        hcc = two_way_counts(hcc)
     try:
         nz = snap_to_roads(net, nzta_two_way(load_nzta_counts(raw)))
     except Exception as e:      # NZTA layer unavailable: council counts alone still work

@@ -42,6 +42,12 @@ PARAMS = {  # name: (start, low, high)
     "through": (0.3, 0.0, 0.8),
     "reverse": (0.2, 0.0, 0.5),
 }
+# Used instead of a pure gravity model when the city carries census commuter flows.
+CENSUS_PARAMS = {
+    "trips": (0.08, 0.0, 0.3),          # other (non-commute) trips per resident
+    "work_peak": (0.3, 0.1, 0.6),       # share of daily car commuters in the peak hour
+    "school_peak": (0.6, 0.2, 0.95),
+}
 URBAN = ("arterial", "collector", "local")
 
 
@@ -59,7 +65,14 @@ def demand_kw(p: dict) -> dict:
         kw["through_share"] = p["through"]
     if "reverse" in p:
         kw["reverse_share"] = p["reverse"]
+    if "work_peak" in p:
+        kw["work_peak"], kw["school_peak"] = p["work_peak"], p.get("school_peak", 0.6)
     return kw
+
+
+def params_for(city: City) -> dict:
+    """The parameter set to calibrate: with census commuting if the city has it."""
+    return {**PARAMS, **CENSUS_PARAMS} if city.meta.get("census") else dict(PARAMS)
 
 
 def apply_params(base: City, p: dict) -> tuple[City, Evaluator]:
@@ -88,9 +101,10 @@ def calibrate(base: City, counts: list[dict], routes: list[dict], max_evals: int
     from scipy.optimize import minimize
     cm, _ = match_counts(base, counts)
     tm, _ = match_times(base, routes)
-    names = list(PARAMS)
-    lo = np.array([PARAMS[n][1] for n in names]); hi = np.array([PARAMS[n][2] for n in names])
-    x0 = np.array([(start or {}).get(n, PARAMS[n][0]) for n in names])
+    P = params_for(base)
+    names = list(P)
+    lo = np.array([P[n][1] for n in names]); hi = np.array([P[n][2] for n in names])
+    x0 = np.array([(start or {}).get(n, P[n][0]) for n in names])
 
     def to_unit(x):   # optimise in [0,1] per parameter so steps are comparable
         return (x - lo) / (hi - lo)

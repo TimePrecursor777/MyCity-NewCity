@@ -40,7 +40,8 @@ class GravityDemand:
 
     def __init__(self, trip_rate: float = 0.35, car_share: float = 0.82, beta: float = 0.08,
                  other_attraction: float = 0.25, iterations: int = 100, tol: float = 1e-6,
-                 through_share: float = 0.0, through_min_km: float = 8.0, reverse_share: float = 0.0):
+                 through_share: float = 0.0, through_min_km: float = 8.0, reverse_share: float = 0.0,
+                 work_peak: float | None = None, school_peak: float | None = None):
         self.trip_rate = trip_rate               # peak-hour person trips per resident
         self.car_share = car_share               # share of those trips by car (driver)
         self.beta = beta                         # per minute
@@ -54,6 +55,11 @@ class GravityDemand:
         # workers heading home and business trips go the other way. This share of
         # the city's trips is turned round (total unchanged).
         self.reverse_share = reverse_share
+        # Census commuting (see demand/census.py): if the city carries census flows,
+        # this share of daily car commuters / school trips travel in the peak hour.
+        # The gravity model then covers the other trips (shopping, business, visits)
+        # and `trip_rate` means other trips per resident.
+        self.work_peak, self.school_peak = work_peak, school_peak
 
     def run(self, city: City, cost_min: np.ndarray, zone_ids: list[int]) -> DemandResult:
         zones = [city.zones[z] for z in zone_ids]
@@ -67,6 +73,14 @@ class GravityDemand:
         thru = self._through(zones, ext, P, A_ext)
         P = np.maximum(P - thru.sum(axis=1), 0.0)
         A_ext = np.maximum(A_ext - thru.sum(axis=0), 0.0)
+        base = None
+        if self.work_peak is not None:
+            from .census import census_od
+            base = census_od(city, zone_ids, self.work_peak, self.school_peak or 0.0)
+        if base is not None:
+            # counted gateway traffic not explained by commuting is left to the gravity model
+            P = np.where(ext, np.maximum(P - base.sum(axis=1), 0.0), P)
+            A_ext = np.where(ext, np.maximum(A_ext - base.sum(axis=0), 0.0), 0.0)
         # attractions must total the same as productions: scale the internal part
         room = max(P.sum() - A_ext.sum(), 0.0)
         A = A_ext + (A_int * room / A_int.sum() if A_int.sum() > 0 else 0.0)
@@ -90,7 +104,11 @@ class GravityDemand:
         if self.reverse_share > 0:
             od = (1 - self.reverse_share) * od + self.reverse_share * od.T
         od = od + thru
+        if base is not None:
+            od = od + base
         note = f"{od.sum():,.0f} car trips in the peak hour between {len(P)} zones"
+        if base is not None:
+            note += f", {base.sum():,.0f} of them census commuting"
         if thru.any():
             note += f", of which {thru.sum():,.0f} pass through"
         return DemandResult(zone_ids, od, self.beta, note)

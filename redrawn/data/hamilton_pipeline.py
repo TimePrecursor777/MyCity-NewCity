@@ -26,6 +26,10 @@ def _build(a):
         H.build_zone_table(H.RAW, z)
     if not (H.OUT / "zones_sa1_2023.csv").exists() or a.bd_zip:
         H.build_sa1_table(H.RAW)
+    try:
+        H.download_census()
+    except OSError as e:
+        print(f"Census commuter tables not downloaded ({e}); using the gravity model only.")
     city = H.build(zones="sa1")
     city.save(RAW_CITY)
     print(f"Built {city.name}: {city.totals()} -> {RAW_CITY}")
