@@ -4,7 +4,7 @@
 - Don't repeat what has already been said unless asked.
 - Only message the user for a problem, a question, or a permission; otherwise work silently and send a notification when long jobs finish.
 - Default model: Sonnet, medium effort (`.claude/settings.json`); use high effort only when genuinely needed.
-- Auto-compact window: 300k tokens (`.claude/settings.json`).
+- Compact the session at 300k tokens (`autoCompactWindow` in `.claude/settings.json`).
 - Turn any repetitive task into a program. Index of helper programs: `scripts/README.md`.
 
 ## Project notes
