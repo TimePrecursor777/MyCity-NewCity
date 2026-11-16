@@ -52,24 +52,35 @@ Results are in `data/hamilton/benchmark/` and in the Scores and Help panels of t
 
 ## How good is it today?
 
-Full-accuracy run of the calibrated baseline (1,112 zones, equilibrium gap 1e-4):
+Full-accuracy runs (equilibrium gap 1e-4). "Council roads" is the first
+calibration; "+ OSM and NZTA" adds the OpenStreetMap roads, lanes and
+roundabouts, NZTA state highway counts and through traffic, then recalibrates.
 
-| Check | Before calibration (SA2 zones) | Calibrated (SA1 zones) | Common target |
-|---|---|---|---|
-| Count sites with GEH < 5 | 16% | 26% (held-back sites 27%) | ≥ 85% |
-| R² modelled vs counted | 0.47 | 0.53 | > 0.90 |
-| Total modelled ÷ counted | 1.26 | 0.98 | 0.95–1.05 |
-| Travel times within ±15% | 16% | 36% | ≥ 85% |
-| Median travel-time error | −31% | −14% | ≈ 0% |
+| Check | Before calibration (SA2 zones) | Calibrated, council roads | Calibrated, + OSM and NZTA | Common target |
+|---|---|---|---|---|
+| Count sites | 620 | 620 | 650 | |
+| Count sites with GEH < 5 | 16% | 26% (held-back 27%) | 26% (held-back 27%) | ≥ 85% |
+| R² modelled vs counted | 0.47 | 0.53 | 0.52 | > 0.90 |
+| Total modelled ÷ counted | 1.26 | 0.98 | 1.02 | 0.95–1.05 |
+| Travel times within ±15% | 16% | 36% | 37% | ≥ 85% |
+| Median travel-time error | −31% | −14% | −13% | ≈ 0% |
 
-Overall traffic is now the right size, and held-back sites score as well as
-the ones used for tuning, so the model is not memorising the data. But
+Overall traffic is the right size, and held-back sites score as well as the
+ones used for tuning, so the model is not memorising the data. But
 road-by-road it is not yet accurate enough for detailed design decisions.
 
-Two fitted values ended at the edge of their allowed range: arterial capacity
-(×0.5) and signal delay (0 s). That means the model is using capacity to make
-up for things it does not know (real lanes, roundabout delay), which is why
-the next steps below are about data, not more tuning.
+The extra data did not move the headline scores. It did fix one symptom:
+arterial capacity no longer has to be squeezed to its limit (×0.61, was ×0.5),
+because real lane counts replaced the assumed ones. Signal and roundabout
+delay both fitted to 0 s, so the model still has too much delay or too little
+capacity somewhere else.
+
+The biggest errors are now on the state highways. The model sends too much
+traffic along Cobham Drive (up to 3× the counts) and too little along the
+Waikato Expressway (none on the section by the Mangaonua bridge). In other
+words, through traffic takes the old SH1 route instead of the Expressway.
+That points to how the southern gateways connect to the Expressway, and it is
+the next thing to fix.
 
 ## Known limits (and what fixes them)
 

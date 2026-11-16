@@ -4,68 +4,68 @@
 
 | Measure | Result | Common target |
 |---|---|---|
-| Sites | 620 | |
+| Sites | 650 | |
 | GEH < 5 | 26% | ≥ 85% |
-| GEH < 10 | 48% | ≈ 100% |
-| R² (modelled vs counted) | 0.53 | > 0.90 |
-| Total modelled ÷ counted | 0.98 | 0.95–1.05 |
-| Median GEH | 10.3 | |
+| GEH < 10 | 47% | ≈ 100% |
+| R² (modelled vs counted) | 0.52 | > 0.90 |
+| Total modelled ÷ counted | 1.02 | 0.95–1.05 |
+| Median GEH | 10.7 | |
 
 | Road type | Sites | GEH < 5 | Modelled ÷ counted |
 |---|---|---|---|
-| arterial | 287 | 25% | 0.94 |
-| collector | 120 | 35% | 1.03 |
-| local | 136 | 24% | 0.81 |
-| motorway | 3 | 0% | 1.06 |
-| trunk | 74 | 19% | 1.15 |
+| arterial | 297 | 26% | 0.96 |
+| collector | 122 | 30% | 1.03 |
+| local | 139 | 27% | 0.83 |
+| motorway | 9 | 0% | 0.88 |
+| trunk | 83 | 22% | 1.27 |
 
 ## Calibration sites
 
 | Measure | Result | Common target |
 |---|---|---|
-| Sites | 310 | |
+| Sites | 325 | |
 | GEH < 5 | 25% | ≥ 85% |
-| GEH < 10 | 46% | ≈ 100% |
-| R² (modelled vs counted) | 0.53 | > 0.90 |
-| Total modelled ÷ counted | 1.01 | 0.95–1.05 |
-| Median GEH | 10.9 | |
+| GEH < 10 | 44% | ≈ 100% |
+| R² (modelled vs counted) | 0.47 | > 0.90 |
+| Total modelled ÷ counted | 1.04 | 0.95–1.05 |
+| Median GEH | 11.2 | |
 
 | Road type | Sites | GEH < 5 | Modelled ÷ counted |
 |---|---|---|---|
-| arterial | 150 | 24% | 0.96 |
-| collector | 55 | 33% | 1.05 |
-| local | 67 | 21% | 0.86 |
-| motorway | 1 | 0% | 1.77 |
-| trunk | 37 | 24% | 1.21 |
+| arterial | 156 | 26% | 0.95 |
+| collector | 56 | 27% | 1.02 |
+| local | 68 | 26% | 0.95 |
+| motorway | 5 | 0% | 1.14 |
+| trunk | 40 | 18% | 1.35 |
 
 ## Hold-out sites (not used for calibration)
 
 | Measure | Result | Common target |
 |---|---|---|
-| Sites | 310 | |
+| Sites | 325 | |
 | GEH < 5 | 27% | ≥ 85% |
 | GEH < 10 | 49% | ≈ 100% |
-| R² (modelled vs counted) | 0.52 | > 0.90 |
-| Total modelled ÷ counted | 0.95 | 0.95–1.05 |
-| Median GEH | 10.1 | |
+| R² (modelled vs counted) | 0.56 | > 0.90 |
+| Total modelled ÷ counted | 1.00 | 0.95–1.05 |
+| Median GEH | 10.2 | |
 
 | Road type | Sites | GEH < 5 | Modelled ÷ counted |
 |---|---|---|---|
-| arterial | 137 | 26% | 0.93 |
-| collector | 65 | 37% | 1.01 |
-| local | 69 | 28% | 0.76 |
-| motorway | 2 | 0% | 0.77 |
-| trunk | 37 | 14% | 1.10 |
+| arterial | 141 | 25% | 0.97 |
+| collector | 66 | 33% | 1.05 |
+| local | 71 | 28% | 0.73 |
+| motorway | 4 | 0% | 0.59 |
+| trunk | 43 | 26% | 1.19 |
 
 ## Morning-peak travel times
 
 | Measure | Result | Common target |
 |---|---|---|
-| Routes compared | 485 | |
-| Within ±15% | 36% | ≥ 85% |
-| Median error | -14% | ≈ 0% |
-| Median absolute error | 22% | |
+| Routes compared | 497 | |
+| Within ±15% | 37% | ≥ 85% |
+| Median error | -13% | ≈ 0% |
+| Median absolute error | 21% | |
 
-Unmatched count sites: 27. Unmatched travel-time routes: 59.
+Unmatched count sites: 12. Unmatched travel-time routes: 34.
 
 Observed peak hour = daily count × 0.087 (the model's 8–9am share).
