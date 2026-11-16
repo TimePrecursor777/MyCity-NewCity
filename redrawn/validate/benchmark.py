@@ -55,6 +55,7 @@ class CountMatch:
     kind: str = ""
     holdout: bool = False
     twin_id: int = -1     # the other carriageway of a divided road, if the site covers both
+    peak_vph: float | None = None   # measured peak-hour flow, where the count has one
 
 
 @dataclass
@@ -180,7 +181,8 @@ def match_counts(city: City, counts: list[dict], max_m: float = 40.0,
                     twin = r.id
                     break
         out.append(CountMatch(c["site"], c["road"], c["where"], c["direction"], c["adt"], c["year"],
-                              best[1].id, float(best[0]), kind=best[1].kind, twin_id=twin))
+                              best[1].id, float(best[0]), kind=best[1].kind, twin_id=twin,
+                              peak_vph=c.get("peak_vph")))
     # hold out every second site (by site number) for validation
     for k, m in enumerate(sorted(out, key=lambda m: (m.site, m.direction))):
         m.holdout = (k % 2 == 1)
@@ -191,9 +193,15 @@ def _arc_flow(run: ModelRun, city: City, road_id: int, direction: str, twin_id: 
     cn = run.cn
     arcs = np.flatnonzero(np.isin(cn.road_id, [road_id, twin_id] if twin_id >= 0 else [road_id]))
     flows = run.assignment.flow[arcs]
-    if direction not in COMPASS or len(arcs) < 2:
-        return float(flows.sum()) if direction not in COMPASS else float(flows.max())
-    want = np.array(COMPASS[direction], float)
+    if direction.startswith("deg:"):
+        a = math.radians(float(direction[4:]))
+        want = np.array([math.cos(a), math.sin(a)])
+    elif direction in COMPASS:
+        want = np.array(COMPASS[direction], float)
+    else:
+        return float(flows.sum())
+    if len(arcs) < 2:
+        return float(flows.max())
     best, bv = 0, -2.0
     for k, a in enumerate(arcs):
         v = cn.xy[cn.head[a]] - cn.xy[cn.tail[a]]
@@ -230,7 +238,7 @@ def run_benchmark(city: City, run: ModelRun, counts: list[dict] | None = None, r
         if count_matches is None:
             count_matches, rep.unmatched_counts = match_counts(city, counts)
         for m in count_matches:
-            m.observed_vph = m.adt * AM_PEAK_SHARE
+            m.observed_vph = m.peak_vph if getattr(m, "peak_vph", None) else m.adt * AM_PEAK_SHARE
             m.modelled_vph = _arc_flow(run, city, m.road_id, m.direction, getattr(m, "twin_id", -1))
             m.geh = float(geh(m.modelled_vph, m.observed_vph))
         rep.counts = count_matches

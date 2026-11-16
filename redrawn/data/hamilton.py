@@ -727,6 +727,64 @@ def snap_to_roads(net: Network, counts: list[dict], kinds=("trunk", "motorway"),
     return out
 
 
+NZTA_PEAK = OUT / "nzta" / "tms_waikato_weekday_2023_24.csv"
+
+
+def load_nzta_peak(raw: Path = RAW, path: Path = NZTA_PEAK, min_days: int = 3) -> list[dict]:
+    """Measured weekday 8-9am flows by direction at NZTA state highway sites.
+
+    From NZTA's quarter-hourly TMS data (CC BY 4.0, Tue-Thu in May 2023, Aug 2023
+    and Mar 2024; see data/hamilton/README.md). Each record is one direction;
+    `direction` is "deg:<heading>" (direction of travel, degrees anticlockwise
+    from east), found from the neighbouring NZTA sites on the same highway.
+    """
+    if not Path(path).exists():
+        return []
+    sites = {}
+    by_sh = defaultdict(list)
+    for f in json.loads((raw / "nzta_sites.geojson").read_text())["features"]:
+        q, g = f["properties"], f.get("geometry")
+        if not g:
+            continue
+        x, y = g["coordinates"][:2]
+        rec = (float(q.get("rs") or 0), float(q.get("rp") or 0), float(x), float(y))
+        sites[q["siteref"]] = (q, rec)
+        by_sh[q.get("sh")].append(rec)
+    for v in by_sh.values():
+        v.sort()
+
+    def heading_up(sh, rec):
+        """Heading of travel towards increasing route position at this site."""
+        line = by_sh[sh]
+        k = line.index(rec)
+        # nearest sites behind and ahead at least 500 m away (a divided road's other
+        # carriageway is counted at a site a few metres off)
+        a = next((q for q in reversed(line[:k]) if math.dist(q[2:], rec[2:]) > 500), rec)
+        b = next((q for q in line[k + 1:] if math.dist(q[2:], rec[2:]) > 500), rec)
+        if a == b or math.dist(a[2:], b[2:]) > 20000:
+            return None
+        return math.degrees(math.atan2(b[3] - a[3], b[2] - a[2])) % 360
+
+    out = []
+    with open(path, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            ref = r["site_reference"]
+            if ref not in sites or int(r["days"]) < min_days or float(r["am_8_9"]) <= 0:
+                continue
+            q, rec = sites[ref]
+            if (q.get("lane") or "") == "Ramp":
+                continue
+            up = heading_up(q.get("sh"), rec)
+            if up is None:
+                continue
+            d = ref[3] if ref[3] in "12" else r["flow_direction"]
+            h = up if d == "1" else (up + 180) % 360
+            out.append({"site": f"NZTA {ref} d{d}", "road": f"State Highway {q.get('sh')}", "where": q.get("description") or "",
+                        "direction": f"deg:{h:.0f}", "adt": float(r["weekday_daily"]), "peak_vph": float(r["am_8_9"]),
+                        "year": 2023, "x": rec[2], "y": rec[3], "type": "NZTA hourly", "sh": q.get("sh"), "ref": ref})
+    return out
+
+
 def two_way_counts(counts: list[dict], pair_m: float = 80.0) -> list[dict]:
     """Daily counts as two-way totals.
 
@@ -758,7 +816,8 @@ def two_way_counts(counts: list[dict], pair_m: float = 80.0) -> list[dict]:
     return out
 
 
-def load_all_counts(net: Network, raw: Path = RAW, near_council_m: float = 150.0, two_way: bool = True) -> list[dict]:
+def load_all_counts(net: Network, raw: Path = RAW, near_council_m: float = 150.0, two_way: bool = True,
+                    hourly: bool = True) -> list[dict]:
     """Council counts plus NZTA state highway sites the council does not already count.
 
     two_way: compare daily counts as two-way totals (see `two_way_counts`).
@@ -773,4 +832,8 @@ def load_all_counts(net: Network, raw: Path = RAW, near_council_m: float = 150.0
         return hcc
     nz = [s for s in nz if not any(_same_road(h["road"], s["road"]) and
                                    math.dist((h["x"], h["y"]), (s["x"], s["y"])) < near_council_m for h in hcc)]
-    return hcc + nz
+    # sites with measured peak-hour flows by direction replace their daily counts
+    peak = snap_to_roads(net, load_nzta_peak(raw)) if hourly else []
+    have = {p["ref"] for p in peak}
+    nz = [s for s in nz if not any(r in have for r in s["site"].replace("NZTA ", "").split("+"))]
+    return hcc + nz + peak
