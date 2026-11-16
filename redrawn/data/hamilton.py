@@ -80,7 +80,20 @@ def _hierarchy_2026(raw: Path = RAW) -> dict[str, str]:
             out[name] = cls
     return out
 
-def build_network(raw: Path = RAW, buffer_m: float = 2500, snap_m: float = 1.0, gap_m: float = 3.0):
+OSM_FILE = OUT / "osm_hamilton.json.gz"
+
+
+def load_osm(path: Path = OSM_FILE) -> dict | None:
+    """The OpenStreetMap extract (Overpass JSON, gzipped), if present."""
+    import gzip
+    if not Path(path).exists():
+        return None
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def build_network(raw: Path = RAW, buffer_m: float = 2500, snap_m: float = 1.0, gap_m: float = 3.0,
+                  osm: dict | None = None, report: dict | None = None):
     """Roads within `buffer_m` of the city boundary, joined into a network.
 
     Segments are joined only at their END points (council segments are split at
@@ -163,6 +176,12 @@ def build_network(raw: Path = RAW, buffer_m: float = 2500, snap_m: float = 1.0, 
         net.add_road(u, v, kind=kind, lanes=lanes, speed_kph=speed, cap_per_lane=float(cpl),
                      name=name, length_m=length, geom=geom, source=f"hcc:master_roads/{p.get('ID')}",
                      protected=(kind == "motorway"))
+    if osm is not None:
+        # roads the council file predates, e.g. the Hamilton section of the Waikato Expressway (2022)
+        from .conflate import add_missing_roads
+        r = add_missing_roads(net, osm, area)
+        if report is not None:
+            report["added_from_osm"] = r
     from .osm import _keep_largest_component
     _keep_largest_component(net)
     return net
@@ -298,7 +317,8 @@ def add_gateways(city: City, boundary=None, min_class=("motorway", "trunk", "art
                     src = f"count site {best[1]['site']} ({best[1]['year']})"
             z = Zone(gid, f"Gateway: {r.name or r.kind}", nd.x, nd.y, 1.0, kind="external",
                      ext_in=adt * peak_share * inbound_share, ext_out=adt * peak_share * (1 - inbound_share),
-                     land_use="external", protected=True, source=f"External traffic from {src}, ADT {adt:,.0f}")
+                     land_use="external", protected=True, source=f"External traffic from {src}, ADT {adt:,.0f}",
+                     code="SH" if r.kind in ("motorway", "trunk") else "")
             city.zones[gid] = z
             c = net.add_node(nd.x + 1, nd.y + 1, kind="centroid")
             z.centroid_node = c.id
@@ -365,10 +385,17 @@ def load_travel_times(raw: Path = RAW) -> list[dict]:
 
 # ---------------------------------------------------------------- build
 @register("importer", "hamilton")
-def build(raw: str | Path = RAW, zones: str = "sa1", buffer_m: float = 2500, gateways: bool = True) -> City:
-    """zones: "sa1" (about 1,100 small census areas, more accurate) or "sa2" (68 areas, faster)."""
+def build(raw: str | Path = RAW, zones: str = "sa1", buffer_m: float = 2500, gateways: bool = True,
+          use_osm: bool = True) -> City:
+    """zones: "sa1" (about 1,100 small census areas, more accurate) or "sa2" (68 areas, faster).
+
+    With `use_osm` and data/hamilton/osm_hamilton.json.gz present, OpenStreetMap adds
+    roads the council file lacks, lane counts, roundabouts and state highway signals.
+    """
     raw = Path(raw)
-    net = build_network(raw, buffer_m)
+    osm = load_osm() if use_osm else None
+    rep: dict = {}
+    net = build_network(raw, buffer_m, osm=osm, report=rep)
     city = City("Hamilton 2023", net, meta={
         "source": "Hamilton City Council open data; Stats NZ Census 2023 and Business Demography 2023",
         "licence": "CC BY 4.0", "year": 2023, "buffer_m": buffer_m})
@@ -378,8 +405,13 @@ def build(raw: str | Path = RAW, zones: str = "sa1", buffer_m: float = 2500, gat
     city.meta["zones"] = zones
     city.connect_zones(max_connectors=3 if zones == "sa1" else 6)
     city.meta["signals_marked"] = mark_signals(city, load_signals(raw))
+    if osm is not None:
+        from .conflate import conflate_osm
+        rep.update(conflate_osm(city, osm))
+        city.meta["osm"] = rep
+        city.meta["source"] += "; OpenStreetMap contributors (ODbL)"
     if gateways:
-        add_gateways(city, boundary=city_boundary(raw), counts=load_counts(raw))
+        add_gateways(city, boundary=city_boundary(raw), counts=load_all_counts(net, raw))
     # the Waikato River as a barrier for new-link moves: approximated by bridges' absence is not enough,
     # so use the river centreline if available in meta later (see roadmap)
     return city
@@ -545,3 +577,59 @@ def load_nzta_counts(raw: Path = RAW, target_year_offset: int = 3) -> list[dict]
                     "where": q.get("description") or "", "direction": {"Both": "Both"}.get(q.get("lane"), q.get("lane") or ""),
                     "adt": adt, "year": used, "x": float(x), "y": float(y), "type": "NZTA", "sh": q.get("sh")})
     return out
+
+
+def nzta_two_way(sites: list[dict], pair_m: float = 300.0, dedupe_m: float = 100.0) -> list[dict]:
+    """Two-way AADT per location: Inc and Dec sites on the same highway are paired and summed."""
+    both = [dict(s) for s in sites if s["direction"] == "Both"]
+    inc = [s for s in sites if s["direction"] == "Inc"]
+    dec = [s for s in sites if s["direction"] == "Dec"]
+    used = set()
+    for s in inc:
+        best = None
+        for k, d in enumerate(dec):
+            dd = math.dist((s["x"], s["y"]), (d["x"], d["y"]))
+            if k not in used and d["sh"] == s["sh"] and dd <= pair_m and (best is None or dd < best[0]):
+                best = (dd, k)
+        if best:
+            used.add(best[1]); d = dec[best[1]]
+            # identical Inc and Dec values are a two-way figure repeated, not two halves
+            adt = s["adt"] if s["adt"] == d["adt"] else s["adt"] + d["adt"]
+            both.append({**s, "site": f"{s['site']}+{d['site'].split()[-1]}", "direction": "Both",
+                         "adt": adt, "x": (s["x"] + d["x"]) / 2, "y": (s["y"] + d["y"]) / 2})
+    out: list[dict] = []
+    for s in sorted(both, key=lambda s: (-s["year"], s["site"])):   # newest first wins duplicates
+        if not any(o["sh"] == s["sh"] and math.dist((o["x"], o["y"]), (s["x"], s["y"])) < dedupe_m for o in out):
+            out.append(s)
+    return out
+
+
+def snap_to_roads(net: Network, counts: list[dict], kinds=("trunk", "motorway"), max_m: float = 30.0) -> list[dict]:
+    """Give each count the name of the nearest council road of the given kinds (state highways
+    carry local names such as "Ohaupo Road" in council data). Counts with no such road are dropped."""
+    segs = [(r, np.array(a), np.array(b)) for r in net.roads.values() if r.kind in kinds and r.geom
+            for a, b in zip(r.geom[:-1], r.geom[1:])]
+    A = np.array([s[1] for s in segs]); B = np.array([s[2] for s in segs])
+    AB = B - A; L2 = np.maximum((AB ** 2).sum(1), 1e-9)
+    out = []
+    for c in counts:
+        p = np.array([c["x"], c["y"]])
+        t = np.clip(((p - A) * AB).sum(1) / L2, 0, 1)
+        d = np.hypot(*(A + AB * t[:, None] - p).T)
+        k = int(d.argmin())
+        if d[k] <= max_m:
+            out.append({**c, "road": segs[k][0].name or c["road"], "sh_road": c["road"]})
+    return out
+
+
+def load_all_counts(net: Network, raw: Path = RAW, near_council_m: float = 150.0) -> list[dict]:
+    """Council counts plus NZTA state highway sites the council does not already count."""
+    hcc = load_counts(raw)
+    try:
+        nz = snap_to_roads(net, nzta_two_way(load_nzta_counts(raw)))
+    except Exception as e:      # NZTA layer unavailable: council counts alone still work
+        print(f"NZTA counts not used: {e}")
+        return hcc
+    nz = [s for s in nz if not any(_same_road(h["road"], s["road"]) and
+                                   math.dist((h["x"], h["y"]), (s["x"], s["y"])) < near_council_m for h in hcc)]
+    return hcc + nz

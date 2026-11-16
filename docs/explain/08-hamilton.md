@@ -13,9 +13,12 @@
 | Traffic signals | HCC signal site list | Signalised intersections are tagged, and traffic entering them gets an average delay. That delay is calibrated. |
 | Residents | Stats NZ Census 2023 | Usually resident population for about 1,100 SA1 areas (174,768 people). |
 | Jobs | Stats NZ Business Demography 2023 | Employee counts for 68 SA2 areas (106,585 employees). Each SA2's total is split among its SA1s by District Plan business, industrial and central-city land. |
-| Traffic from outside | Gateways | Main roads leaving the area become "gateway" zones. They are sized from the nearest traffic count on the same road where there is one, otherwise from a default for the road type. |
+| Traffic from outside | Gateways | Main roads leaving the area become "gateway" zones. They are sized from the nearest traffic count on the same road (council or NZTA) where there is one, otherwise from a default for the road type. |
+| Through traffic | Calibrated | A share of the traffic entering on a state highway is passing through to another state highway gateway (for example Auckland to Tauranga on the Waikato Expressway). |
+| Newer roads, lanes, roundabouts | OpenStreetMap (`data/hamilton/osm_hamilton.json.gz`) | The council road file predates the Hamilton section of the Waikato Expressway (2022), the Ruakura and Resolution Drive extensions and newer subdivisions. Roads OpenStreetMap has and the council file lacks are added and joined only where OpenStreetMap joins them. OpenStreetMap lane counts replace the assumed ones where recorded, and about 140 roundabouts get a calibrated delay. |
+| State highway counts | NZTA traffic monitoring sites | Two-way AADT (paired direction counts), used for gateways and as extra check sites on state highways. |
 
-Lane counts are not published, so they are assumed from road class (major arterials 2 each way, other urban roads 1).
+Where OpenStreetMap does not record lanes, they are assumed from road class (major arterials 2 each way, other urban roads 1).
 
 ## How it is checked
 
@@ -42,6 +45,8 @@ Six parameters are fitted, each with a physical meaning:
 | speed | Real free-flow speed as a share of the posted limit |
 | art_cap | Scale on arterial capacity per lane |
 | signal | Average delay at a signalised intersection (seconds) |
+| roundabout | Average delay entering a roundabout (seconds), charged once per roundabout |
+| through | Share of state highway gateway traffic passing through the city |
 
 Results are in `data/hamilton/benchmark/` and in the Scores and Help panels of the app.
 
@@ -68,13 +73,15 @@ the next steps below are about data, not more tuning.
 
 ## Known limits (and what fixes them)
 
-- **Lane counts are assumed.** Next step: lane data from OpenStreetMap or council
-  RAMM data.
-- **Intersections other than signals** (roundabouts, give-ways) have no
-  explicit delay yet. Hamilton has many roundabouts.
+- **Lane counts are partly assumed.** OpenStreetMap records lanes on about a
+  quarter of roads; the rest use the class default. Council RAMM data would
+  fill the gap.
+- **Give-way and stop junctions** have no explicit delay yet; signals and
+  roundabouts do. Delay is the same for every movement at a junction (no turn
+  penalties).
 - **One car mode only.** Buses, walking and cycling are not separate choices
   yet, so the model can't yet show what happens when people switch modes.
-- **Gateway volumes for state highways** use defaults. NZTA's traffic
-  monitoring counts are now downloaded (`load_nzta_counts`) but not yet used.
+- **Gateways without a nearby count** (Ohaupo Road, Whatawhata Road, one
+  Expressway end) still use defaults for their road type.
 - **Daily-to-peak conversion** uses one city-wide factor. Some roads peak
   harder than others.

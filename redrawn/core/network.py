@@ -37,6 +37,7 @@ class Node:
     kind: str = "junction"  # junction | centroid
     control: str = ""       # "" | signal | roundabout | stop ...
     delay_s: float = 0.0    # average delay for traffic entering this junction (signals etc.)
+    group: int = -1         # junctions of one roundabout or intersection: delay charged once, on entry
 
 
 @dataclass
@@ -203,7 +204,9 @@ class Network:
             for a, b in dirs:
                 T.append(index[a]); H.append(sink.get(b, index[b])); L.append(r.length_m)
                 drive = r.drive and r.lanes > 0 and r.speed_kph > 0
-                F.append(r.free_flow_s + self.nodes[b].delay_s if drive else np.inf)
+                na, nb = self.nodes[a], self.nodes[b]
+                same = nb.group >= 0 and na.group == nb.group     # moving within one junction
+                F.append(r.free_flow_s + (0.0 if same else nb.delay_s) if drive else np.inf)
                 C.append(r.capacity_vph if drive else 1.0)
                 R.append(r.id); W.append(r.walk); D.append(drive)
         return CompiledNetwork(node_ids, index, xy, np.array(T, np.int64), np.array(H, np.int64),

@@ -38,7 +38,7 @@ def _benchmark(a):
     path = Path(a.city) if a.city else (BASELINE if BASELINE.exists() else RAW_CITY)
     city = City.load(path)
     ev = _evaluator_for(city)
-    rep = run_benchmark(city, ev.run(city), H.load_counts(), H.load_travel_times())
+    rep = run_benchmark(city, ev.run(city), H.load_all_counts(city.network), H.load_travel_times())
     out = H.OUT / "benchmark" / path.name.replace(".city.json.gz", "")
     rep.write(out)
     print(rep.markdown())
@@ -54,7 +54,7 @@ def _evaluator_for(city: City, gap=1e-4):
 def _calibrate(a):
     from ..validate.calibrate import calibrate, apply_params
     base = City.load(a.city or RAW_CITY)
-    res = calibrate(base, H.load_counts(), H.load_travel_times(), max_evals=a.evals)
+    res = calibrate(base, H.load_all_counts(base.network), H.load_travel_times(), max_evals=a.evals)
     city, _ = apply_params(base, res.params)
     city.name = "Hamilton 2023 (calibrated baseline)"
     city.save(BASELINE)

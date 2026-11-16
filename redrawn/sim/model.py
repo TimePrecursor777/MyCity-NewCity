@@ -56,7 +56,8 @@ class Evaluator:
     def for_city(cls, city: City, gap_tol: float | None = None) -> "Evaluator":
         """An evaluator using the calibrated demand settings stored with the city, if any."""
         p = city.meta.get("calibration") or {}
-        demand_kw = {"trip_rate": p["trips"], "car_share": 1.0, "beta": p["beta"]} if p else {}
+        from ..validate.calibrate import demand_kw as _kw
+        demand_kw = _kw(p) if p else {}
         sim_kw = {"gap_tol": gap_tol} if gap_tol else {}
         return cls(demand_kw=demand_kw, sim_kw=sim_kw)
 

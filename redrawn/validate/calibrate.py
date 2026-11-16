@@ -9,6 +9,8 @@ Fits a handful of physically meaningful parameters:
               (stands in for intersection and signal delay)
   art_cap     scale on arterial per-lane capacity
   signal      average delay (seconds) for traffic passing through a signalised intersection
+  roundabout  average delay (seconds) for traffic passing through a roundabout
+  through     share of state highway gateway traffic that passes through the city
 
 Objective (lower is better), on CALIBRATION count sites only:
   mean of min(GEH, 20)  +  10 x median |travel time error|
@@ -35,6 +37,8 @@ PARAMS = {  # name: (start, low, high)
     "speed": (0.78, 0.45, 1.05),
     "art_cap": (0.8, 0.5, 1.8),
     "signal": (11.0, 0.0, 50.0),
+    "roundabout": (6.0, 0.0, 30.0),
+    "through": (0.3, 0.0, 0.8),
 }
 URBAN = ("arterial", "collector", "local")
 
@@ -47,6 +51,13 @@ class CalibrationResult:
     seconds: float = 0.0
 
 
+def demand_kw(p: dict) -> dict:
+    kw = {"trip_rate": p["trips"], "car_share": 1.0, "beta": p["beta"]}
+    if "through" in p:
+        kw["through_share"] = p["through"]
+    return kw
+
+
 def apply_params(base: City, p: dict) -> tuple[City, Evaluator]:
     city = copy.deepcopy(base)
     for r in city.network.roads.values():
@@ -57,13 +68,14 @@ def apply_params(base: City, p: dict) -> tuple[City, Evaluator]:
     for n in city.network.nodes.values():
         if n.control == "signal":
             n.delay_s = p["signal"]
+        elif n.control == "roundabout" and "roundabout" in p:
+            n.delay_s = p["roundabout"]
     for z in city.zones.values():
         if z.kind == "external":
             z.ext_in *= p["ext"]; z.ext_out *= p["ext"]
     city.network.version += 1
     city.meta["calibration"] = {k: round(v, 4) for k, v in p.items()}
-    ev = Evaluator(demand_kw={"trip_rate": p["trips"], "car_share": 1.0, "beta": p["beta"]},
-                   sim_kw={"gap_tol": 1e-3})
+    ev = Evaluator(demand_kw=demand_kw(p), sim_kw={"gap_tol": 1e-3})
     return city, ev
 
 
