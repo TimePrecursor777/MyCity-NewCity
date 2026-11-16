@@ -1,0 +1,509 @@
+"""Build the Hamilton (Kirikiriroa) model from official open data.
+
+Sources (all open data, CC BY 4.0):
+  Roads           Hamilton City Council "Master Roads": road class and posted speed limit
+                  for every road segment in and around the city
+  Population      Stats NZ Census 2023 usual resident population by SA2,
+                  as published by Hamilton City Council
+  Jobs            Stats NZ Business Demography Statistics (Feb 2023):
+                  employee count by SA2
+  City boundary   Hamilton City Council
+
+Lane counts are not in the council data, so they are assumed from road class
+(see LANES below) and corrected later by calibration against traffic counts.
+
+Run `python -m redrawn hamilton` to download everything and build the city.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import re
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+from ..core.city import City, Zone
+from ..core.network import Network
+from ..core.registry import register
+
+RAW = Path("data/raw/hamilton")
+OUT = Path("data/hamilton")
+
+# council class -> (model class, lanes each way, per-lane capacity veh/h)
+# Capacities are urban, intersection-controlled planning values; calibration adjusts them.
+LANES = {
+    "Expressway":          ("motorway", 2, 1900),
+    "State Highway":       ("trunk", 1, 1300),
+    "Major Arterial Road": ("arterial", 2, 900),
+    "Minor Arterial Road": ("arterial", 1, 1000),
+    "Collector Road":      ("collector", 1, 800),
+    "Local Road":          ("local", 1, 600),
+}
+
+BD_URL = ("https://www.stats.govt.nz/assets/Uploads/New-Zealand-business-demography-statistics/"
+          "New-Zealand-business-demography-statistics-At-February-2026/Download-data/"
+          "geographic-units-by-industry-and-statistical-area-2000-2026-descending-order.zip")
+
+
+def _features(name: str, raw: Path = RAW) -> list[dict]:
+    return json.loads((raw / f"{name}.geojson").read_text())["features"]
+
+
+def city_boundary(raw: Path = RAW):
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    return unary_union([shape(f["geometry"]) for f in _features("city_boundary", raw) if f["geometry"]])
+
+
+def _speed(s: str | None) -> float | None:
+    m = re.search(r"(\d+)", s or "")
+    return float(m.group(1)) if m else None
+
+
+# ---------------------------------------------------------------- network
+RANK = {"Local Road": 0, "Collector Road": 1, "Minor Arterial Road": 2, "Major Arterial Road": 3, "State Highway": 4}
+
+
+def _hierarchy_2026(raw: Path = RAW) -> dict[str, str]:
+    """Road name -> class in the council's 2026 road hierarchy (Hamilton City roads only)."""
+    out = {}
+    p = raw / "road_hierarchy.geojson"
+    if not p.exists():
+        return out
+    for f in _features("road_hierarchy", raw):
+        q = f["properties"]
+        name, cls = q.get("FIRST_ROAD_NAME") or "", q.get("FIRST_Road_Classification") or ""
+        if name and RANK.get(cls, -1) > RANK.get(out.get(name, ""), -1):
+            out[name] = cls
+    return out
+
+def build_network(raw: Path = RAW, buffer_m: float = 2500, snap_m: float = 1.0, gap_m: float = 3.0):
+    """Roads within `buffer_m` of the city boundary, joined into a network.
+
+    Segments are joined only at their END points (council segments are split at
+    intersections), so roads that cross on bridges or overpasses stay apart.
+    Dead ends within `gap_m` of another segment's end are joined too, which
+    fixes small digitising gaps.
+    """
+    from shapely.geometry import LineString
+    from shapely.prepared import prep
+    from scipy.spatial import cKDTree
+
+    boundary = city_boundary(raw)
+    area = prep(boundary.buffer(buffer_m))
+    inside = prep(boundary)
+    upgrade = _hierarchy_2026(raw)
+    segs = []
+    for f in _features("roads", raw):
+        g = f["geometry"]
+        if not g or g["type"] != "LineString" or len(g["coordinates"]) < 2:
+            continue
+        if not area.intersects(LineString(g["coordinates"])):
+            continue
+        segs.append(f)
+
+    ends = np.array([c for f in segs for c in (f["geometry"]["coordinates"][0], f["geometry"]["coordinates"][-1])])
+    n = len(ends)
+    parent = np.arange(n)
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    tree = cKDTree(ends)
+    for a, b in tree.query_pairs(snap_m):
+        parent[find(a)] = find(b)
+    # close small gaps at dead ends
+    roots = np.array([find(i) for i in range(n)])
+    deg = np.bincount(roots, minlength=n)
+    for i in np.flatnonzero(deg[roots] == 1):
+        d, j = tree.query(ends[i], k=4)
+        for dd, jj in zip(np.atleast_1d(d)[1:], np.atleast_1d(j)[1:]):
+            if dd <= gap_m and find(jj) != find(i) and jj // 2 != i // 2:
+                parent[find(i)] = find(jj)
+                break
+
+    net = Network()
+    node_of: dict[int, int] = {}
+    groups = defaultdict(list)
+    for i in range(n):
+        groups[find(i)].append(i)
+    for root, members in groups.items():
+        x, y = ends[members].mean(axis=0)
+        nid = net.add_node(float(x), float(y)).id
+        for m in members:
+            node_of[m] = nid
+
+    for k, f in enumerate(segs):
+        p = f["properties"]
+        u, v = node_of[2 * k], node_of[2 * k + 1]
+        if u == v:
+            continue
+        cls = p.get("RoadClassification") or "Local Road"
+        name = p.get("RoadName") or ""
+        newer = upgrade.get(name)
+        if newer and RANK.get(newer, 0) > RANK.get(cls, 0) and cls != "State Highway":
+            from shapely.geometry import Point
+            mid = f["geometry"]["coordinates"][len(f["geometry"]["coordinates"]) // 2]
+            if inside.contains(Point(mid)):
+                cls = newer     # council's 2026 road hierarchy rates this road higher than the 2018 file
+        posted = _speed(p.get("SpeedLimit"))
+        # The Waikato Expressway is mostly labelled "State Highway 1" at 100+ km/h
+        key = "Expressway" if ("Expressway" in name or (cls == "State Highway" and (posted or 0) >= 100)) else cls
+        kind, lanes, cpl = LANES.get(key, LANES["Local Road"])
+        speed = posted or {"motorway": 100, "trunk": 80}.get(kind, 50)
+        coords = f["geometry"]["coordinates"]
+        geom = [[float(x), float(y)] for x, y in coords]
+        length = sum(math.dist(a, b) for a, b in zip(geom[:-1], geom[1:]))
+        net.add_road(u, v, kind=kind, lanes=lanes, speed_kph=speed, cap_per_lane=float(cpl),
+                     name=name, length_m=length, geom=geom, source=f"hcc:master_roads/{p.get('ID')}",
+                     protected=(kind == "motorway"))
+    from .osm import _keep_largest_component
+    _keep_largest_component(net)
+    return net
+
+
+# ---------------------------------------------------------------- zones
+def extract_jobs(zip_path: str | Path, sa2_codes: set[str], year: int = 2023) -> dict[str, float]:
+    """Employee counts by SA2 from the Stats NZ business demography CSV (inside the zip)."""
+    import io
+    import zipfile
+    out: dict[str, float] = {}
+    z = zipfile.ZipFile(zip_path)
+    member = next(i for i in z.infolist() if i.filename.endswith(".csv"))
+    with z.open(member) as fh:
+        for row in csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8")):
+            if row["anzsic06"] == "Total" and row["year"] == str(year) and row["Area"][:1] == "A" \
+                    and row["Area"][1:] in sa2_codes:
+                out[row["Area"][1:]] = float(row["ec_count"] or 0)
+    return out
+
+
+def build_zone_table(raw: Path = RAW, bd_zip: str | Path | None = None, year: int = 2023,
+                     out: Path = OUT / "zones_2023.csv") -> Path:
+    """Write the zones table (one row per SA2) used to build the model."""
+    from shapely.geometry import shape
+    rows = []
+    feats = _features("population_sa2", raw)
+    codes = {f["properties"]["SA22023_V1"] for f in feats}
+    jobs = extract_jobs(bd_zip, codes, year) if bd_zip else {}
+    for f in feats:
+        p = f["properties"]
+        g = shape(f["geometry"])
+        c = g.centroid if g.contains(g.centroid) else g.representative_point()
+        rows.append({"code": p["SA22023_V1"], "name": p["SA22023__1"], "x": round(c.x, 1), "y": round(c.y, 1),
+                     "area_km2": round(float(p.get("LAND_AREA_") or g.area / 1e6), 4),
+                     "population": int(p["VAR_1_3"] or 0),       # 2023 census usually resident population
+                     "population_2018": int(p["VAR_1_2"] or 0),
+                     "jobs": int(jobs.get(p["SA22023_V1"], 0))})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader(); w.writerows(sorted(rows, key=lambda r: r["code"]))
+    return out
+
+
+def load_zones(table: Path = OUT / "zones_2023.csv", raw: Path = RAW) -> list[Zone]:
+    from shapely.geometry import shape
+    outlines = {}
+    if (raw / "population_sa2.geojson").exists():
+        for f in _features("population_sa2", raw):
+            g = shape(f["geometry"]).simplify(25)
+            poly = max(getattr(g, "geoms", [g]), key=lambda q: q.area)
+            outlines[f["properties"]["SA22023_V1"]] = [[round(x, 1), round(y, 1)] for x, y in poly.exterior.coords]
+    zones = []
+    with open(table, encoding="utf-8") as fh:
+        for k, r in enumerate(csv.DictReader(fh)):
+            pop, jobs = float(r["population"]), float(r["jobs"])
+            zones.append(Zone(k, r["name"], float(r["x"]), float(r["y"]), float(r["area_km2"]) * 1e6,
+                              population=pop, jobs=jobs,
+                              land_use="commercial" if jobs > pop else "residential",
+                              source="Stats NZ Census 2023 (population), Business Demography 2023 (employees)",
+                              code=r["code"], geom=outlines.get(r["code"]), max_density_pph=150.0))
+    return zones
+
+
+# ---------------------------------------------------------------- gateways
+def add_gateways(city: City, boundary=None, min_class=("motorway", "trunk", "arterial"),
+                 peak_share: float = 0.09, inbound_share: float = 0.6, counts: list[dict] | None = None,
+                 min_outside_m: float = 1000):
+    """External zones where main roads leave the modelled area.
+
+    Each gateway's peak-hour traffic is sized from the nearest traffic count on
+    the same road (within 4 km), else from a default for its road class. AM
+    peak hour = `peak_share` of daily traffic, with `inbound_share` heading
+    into the city.
+    """
+    from shapely.geometry import Point
+    net = city.network
+    defaults = {"motorway": 20000, "trunk": 12000, "arterial": 6000, "collector": 3000, "local": 1500}
+    gid = max(city.zones, default=-1) + 1
+    made = []
+    adj = defaultdict(list)
+    for r in net.roads.values():
+        adj[r.u].append(r); adj[r.v].append(r)
+    _d: dict[int, float] = {}
+
+    def dist(nid):
+        if nid not in _d:
+            n = net.nodes[nid]
+            _d[nid] = boundary.distance(Point(n.x, n.y)) if boundary is not None else 0.0
+        return _d[nid]
+
+    # A gateway is the outermost point of a main road: outside the city, and no
+    # main road continues further out from it.
+    counted = defaultdict(list)
+    for c in counts or []:
+        counted[_norm(c["road"])].append((c["x"], c["y"]))
+
+    def has_count_near(name, x, y):
+        return any(math.dist((x, y), q) < 4000 for q in counted.get(_norm(name), []))
+
+    cands = []
+    for r in net.roads.values():
+        if r.kind == "connector" or not r.drive:
+            continue
+        if r.kind not in min_class and not has_count_near(r.name, net.nodes[r.u].x, net.nodes[r.u].y):
+            continue
+        for end in (r.u, r.v):
+            d = dist(end)
+            if d < min_outside_m:
+                continue
+            further = any(o.id != r.id and o.kind != "connector" and (o.kind in min_class or _same_road(o.name, r.name))
+                          and dist(o.u if o.v == end else o.v) > d for o in adj[end])
+            if not further:
+                cands.append((d, end, r))
+    accepted: list[tuple[float, float]] = []
+    for d, end, r in sorted(cands, key=lambda t: (-t[0], t[1])):
+        nd = net.nodes[end]
+        if any(math.dist((nd.x, nd.y), a) < 2500 for a in accepted):
+            continue
+        accepted.append((nd.x, nd.y))
+        if True:
+            adt, src = defaults[r.kind], f"default for {r.kind}"
+            if counts:
+                best = None
+                for c in counts:
+                    if _same_road(c["road"], r.name) and math.dist((c["x"], c["y"]), (nd.x, nd.y)) < 4000:
+                        dd = math.dist((c["x"], c["y"]), (nd.x, nd.y))
+                        if best is None or dd < best[0]:
+                            best = (dd, c)
+                if best:
+                    adt = best[1]["adt"] * (2 if best[1]["direction"] != "Both" else 1)
+                    src = f"count site {best[1]['site']} ({best[1]['year']})"
+            z = Zone(gid, f"Gateway: {r.name or r.kind}", nd.x, nd.y, 1.0, kind="external",
+                     ext_in=adt * peak_share * inbound_share, ext_out=adt * peak_share * (1 - inbound_share),
+                     land_use="external", protected=True, source=f"External traffic from {src}, ADT {adt:,.0f}")
+            city.zones[gid] = z
+            c = net.add_node(nd.x + 1, nd.y + 1, kind="centroid")
+            z.centroid_node = c.id
+            net.add_road(c.id, end, kind="connector", length_m=50.0, protected=True)
+            made.append(z)
+            gid += 1
+    return made
+
+
+def _norm(s: str) -> str:
+    s = (s or "").upper()
+    s = re.sub(r"\b(ROAD|RD|STREET|ST|DRIVE|DR|AVENUE|AVE|PLACE|PL|TERRACE|TCE|CRESCENT|CRES|WAY|LANE|LN)\b", "", s)
+    s = s.replace("STATE HIGHWAY", "SH")
+    return re.sub(r"[^A-Z0-9]", "", s)
+
+
+def _same_road(a: str, b: str) -> bool:
+    na, nb = _norm(a), _norm(b)
+    return bool(na) and bool(nb) and (na == nb or na in nb or nb in na)
+
+
+# ---------------------------------------------------------------- observations
+def load_counts(raw: Path = RAW, year: int = 2023, fallback_years=(2022, 2019, 2018)) -> list[dict]:
+    """Traffic count sites: average daily traffic (ADT) for `year`, or the nearest earlier normal year."""
+    out = []
+    for f in _features("traffic_counts", raw):
+        p = f["properties"]
+        if not f.get("geometry"):
+            continue
+        adt, used = None, None
+        for y in (year,) + tuple(fallback_years):
+            v = p.get(f"Year{y}")
+            if v:
+                adt, used = float(v), y
+                break
+        if not adt:
+            continue
+        x, y_ = f["geometry"]["coordinates"][:2]
+        out.append({"site": str(p.get("Site_Number")), "road": p.get("Site_Name") or "", "where": p.get("Site_Location") or "",
+                    "direction": p.get("Direction") or "Both", "adt": adt, "year": used, "x": float(x), "y": float(y_),
+                    "type": p.get("Count_Year_Post2018") or ""})
+    return out
+
+
+def load_travel_times(raw: Path = RAW) -> list[dict]:
+    """AM peak 2025 measured link travel times (seconds) with their route geometry."""
+    out = []
+    for f in _features("travel_times_am", raw):
+        p = f["properties"]
+        g = f.get("geometry")
+        if not g or not p.get("Link_Delay_AM_2025_TravelTime"):
+            continue
+        lines = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+        pts = [pt for line in lines for pt in line]
+        out.append({"id": p["Link_AM_2025_id"], "name": p.get("Link_AM_2025_name") or "",
+                    "direction": p.get("Link_AM_2025_direction") or "",
+                    "time_s": float(p["Link_Delay_AM_2025_TravelTime"]),
+                    "delay_s": float(p.get("Link_Delay_AM_2025_Delay") or 0),
+                    "samples": int(float(p.get("Link_Delay_AM_2025_Count") or 0)),
+                    "los": p.get("LOS"), "start": pts[0][:2], "end": pts[-1][:2],
+                    "length_m": float(p.get("Shape__Length") or 0)})
+    return out
+
+
+# ---------------------------------------------------------------- build
+@register("importer", "hamilton")
+def build(raw: str | Path = RAW, zones: str = "sa1", buffer_m: float = 2500, gateways: bool = True) -> City:
+    """zones: "sa1" (about 1,100 small census areas, more accurate) or "sa2" (68 areas, faster)."""
+    raw = Path(raw)
+    net = build_network(raw, buffer_m)
+    city = City("Hamilton 2023", net, meta={
+        "source": "Hamilton City Council open data; Stats NZ Census 2023 and Business Demography 2023",
+        "licence": "CC BY 4.0", "year": 2023, "buffer_m": buffer_m})
+    zs = load_sa1_zones(raw=raw) if zones == "sa1" else load_zones(raw=raw)
+    for z in zs:
+        city.zones[z.id] = z
+    city.meta["zones"] = zones
+    city.connect_zones(max_connectors=3 if zones == "sa1" else 6)
+    city.meta["signals_marked"] = mark_signals(city, load_signals(raw))
+    if gateways:
+        add_gateways(city, boundary=city_boundary(raw), counts=load_counts(raw))
+    # the Waikato River as a barrier for new-link moves: approximated by bridges' absence is not enough,
+    # so use the river centreline if available in meta later (see roadmap)
+    return city
+
+
+SIGNALS_URL = "https://services1.arcgis.com/R6s0QqCMQdwKY6yp/arcgis/rest/services/Traffic_Signal_Site_Location/FeatureServer/0"
+
+
+def load_signals(raw: Path = RAW) -> list[dict]:
+    """Signalised intersections (Hamilton City Council). Table with NZTM Easting/Northing."""
+    p = raw / "traffic_signals.geojson"
+    if not p.exists():
+        from .arcgis import download_layer
+        download_layer(SIGNALS_URL, p)
+    out = []
+    for f in json.loads(p.read_text())["features"]:
+        q = f["properties"]
+        if q.get("Easting") and q.get("Northing"):
+            out.append({"site": q.get("Site_Number"), "roads": [q.get(k) or "" for k in ("Road_1", "Road_2", "Road_3")],
+                        "type": q.get("Site_Type") or "", "x": float(q["Easting"]), "y": float(q["Northing"])})
+    return out
+
+
+def mark_signals(city: City, signals: list[dict], delay_s: float = 20.0, max_m: float = 60.0) -> int:
+    """Tag the junction at each signal site, preferring one where the named roads meet."""
+    net = city.network
+    names = defaultdict(set)
+    for r in net.roads.values():
+        if r.kind != "connector":
+            names[r.u].add(r.name); names[r.v].add(r.name)
+    cand = [n for n in net.nodes.values() if n.kind == "junction" and len(names[n.id]) >= 1]
+    xy = np.array([[n.x, n.y] for n in cand])
+    hit = 0
+    for s in signals:
+        d = np.hypot(xy[:, 0] - s["x"], xy[:, 1] - s["y"])
+        best, score = None, -1
+        for k in np.argsort(d)[:12]:
+            if d[k] > max_m:
+                break
+            n = cand[int(k)]
+            sc = sum(any(_same_road(rn, nm) for nm in names[n.id]) for rn in s["roads"] if rn)
+            if sc > score:
+                best, score = n, sc
+        if best is not None:
+            best.control, best.delay_s = "signal", delay_s
+            hit += 1
+    net.version += 1
+    return hit
+
+
+# Relative jobs per hectare of District Plan zone, used only to split each SA2's
+# known employee count among its SA1s (the SA2 totals stay exactly as Stats NZ reports).
+JOB_ZONE_WEIGHT = [
+    ("Central City", 6.0), ("Business", 3.0), ("Town Centre", 3.0), ("Industrial", 1.5), ("Ruakura", 1.5),
+    ("Major Facilities", 3.0), ("University", 3.0), ("Community Facilities", 1.0), ("Knowledge", 2.0),
+]
+HOME_JOBS_PER_RESIDENT = 0.05   # schools, dairies, home businesses spread through residential areas
+
+
+def build_sa1_table(raw: Path = RAW, sa2_table: Path = OUT / "zones_2023.csv",
+                    out: Path = OUT / "zones_sa1_2023.csv") -> Path:
+    """Write SA1-level zones: census population per SA1, SA2 employees split by business-zoned land."""
+    from shapely.geometry import shape
+    from shapely.strtree import STRtree
+    sa2 = {r["name"]: r for r in csv.DictReader(open(sa2_table, encoding="utf-8"))}
+    zon = [(shape(f["geometry"]), _job_weight(f["properties"].get("Zone_Description") or ""))
+           for f in _features("zoning", raw) if f.get("geometry")]
+    zon = [(g.buffer(0) if not g.is_valid else g, w) for g, w in zon if w > 0]
+    tree = STRtree([g for g, _ in zon])
+    rows = []
+    for f in _features("population_sa1", raw):
+        p = f["properties"]
+        g = shape(f["geometry"])
+        g = g if g.is_valid else g.buffer(0)
+        c = g.centroid if g.contains(g.centroid) else g.representative_point()
+        w = 0.0
+        for k in tree.query(g):
+            zg, zw = zon[int(k)]
+            w += zw * g.intersection(zg).area / 1e4
+        pop = max(int(p.get("C23_Usual_Res_Pop_Tot") or 0), 0)
+        rows.append({"code": p["SA12023_V1_00"], "sa2_name": p["SA22023_name"], "x": round(c.x, 1), "y": round(c.y, 1),
+                     "area_km2": round(g.area / 1e6, 5), "population": pop,
+                     "_w": w + HOME_JOBS_PER_RESIDENT * pop})
+    by2 = defaultdict(list)
+    for r in rows:
+        by2[r["sa2_name"]].append(r)
+    for name, rs in by2.items():
+        total = float(sa2[name]["jobs"]) if name in sa2 else 0.0
+        W = sum(r["_w"] for r in rs) or 1.0
+        for r in rs:
+            r["jobs"] = round(total * r["_w"] / W, 1)
+            r["sa2_code"] = sa2[name]["code"] if name in sa2 else ""
+    for r in rows:
+        r.pop("_w")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["code", "sa2_code", "sa2_name", "x", "y", "area_km2", "population", "jobs"])
+        w.writeheader(); w.writerows(sorted(rows, key=lambda r: r["code"]))
+    return out
+
+
+def _job_weight(desc: str) -> float:
+    for key, w in JOB_ZONE_WEIGHT:
+        if key.lower() in desc.lower():
+            return w
+    return 0.0
+
+
+def load_sa1_zones(table: Path = OUT / "zones_sa1_2023.csv", raw: Path = RAW) -> list[Zone]:
+    from shapely.geometry import shape
+    outlines = {}
+    if (raw / "population_sa1.geojson").exists():
+        for f in _features("population_sa1", raw):
+            g = shape(f["geometry"]).simplify(10)
+            poly = max(getattr(g, "geoms", [g]), key=lambda q: q.area)
+            outlines[f["properties"]["SA12023_V1_00"]] = [[round(x, 1), round(y, 1)] for x, y in poly.exterior.coords]
+    zones = []
+    with open(table, encoding="utf-8") as fh:
+        for k, r in enumerate(csv.DictReader(fh)):
+            pop, jobs = float(r["population"]), float(r["jobs"])
+            zones.append(Zone(k, f"{r['sa2_name']} ({r['code']})", float(r["x"]), float(r["y"]),
+                              max(float(r["area_km2"]), 1e-4) * 1e6, population=pop, jobs=jobs,
+                              land_use="commercial" if jobs > pop else "residential",
+                              source="Stats NZ Census 2023 SA1 population; SA2 employees (Business Demography 2023) "
+                                     "split by District Plan business/industrial land",
+                              code=r["code"], geom=outlines.get(r["code"]), max_density_pph=250.0))
+    return zones

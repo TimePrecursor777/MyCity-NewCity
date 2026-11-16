@@ -6,6 +6,11 @@
     python -m redrawn model city.json.gz         run the model and print scores
     python -m redrawn optimise city.json.gz --iterations 500 --out plan.city.json.gz
     python -m redrawn day city.json.gz [--roadworks ROAD_ID:START:END:CAPACITY ...]
+
+Hamilton, from official open data:
+    python -m redrawn hamilton build          download data, build data/hamilton/hamilton_2023_raw.city.json.gz
+    python -m redrawn hamilton benchmark [city]   compare a city with traffic counts and travel times
+    python -m redrawn hamilton calibrate [--evals 80]   fit parameters, save the calibrated baseline
 """
 from __future__ import annotations
 
@@ -39,6 +44,10 @@ def main(argv=None):
     s.add_argument("--weights", help='JSON, e.g. {"vehicle_hours":1,"road_safety":2}')
     s.add_argument("--out")
     s = sub.add_parser("day"); s.add_argument("city"); s.add_argument("--roadworks", nargs="*", default=[])
+    s = sub.add_parser("hamilton"); s.add_argument("step", choices=["build", "benchmark", "calibrate"])
+    s.add_argument("city", nargs="?"); s.add_argument("--evals", type=int, default=80)
+    s.add_argument("--bd-zip", help="Stats NZ business demography zip (downloaded if missing)")
+    s.add_argument("--refresh", action="store_true", help="re-download council data")
     a = p.parse_args(argv)
     load_plugins()
 
@@ -51,11 +60,15 @@ def main(argv=None):
         c = get("importer", "osm")(path=a.file, zones_csv=a.zones, population=a.population, jobs=a.jobs)
         c.save(a.out); print(c.totals()); return 0
 
+    if a.cmd == "hamilton":
+        from .data import hamilton_pipeline
+        return hamilton_pipeline.main(a)
+
     from .sim.model import Evaluator
     city = City.load(a.city)
     if a.cmd == "model":
         from .optimise.objective import Objective
-        ev = Evaluator(); obj = Objective()
+        ev = Evaluator.for_city(city); obj = Objective()
         t = time.time(); res = obj.measure(city, ev)
         run = ev.run(city)
         print(f"{city.name}: {city.totals()}  ({time.time()-t:.1f}s, gap {run.assignment.gap:.1e})")
@@ -69,8 +82,8 @@ def main(argv=None):
         def prog(i, n, cur, best):
             if i % 10 == 0 or i == n:
                 print(f"  attempt {i}/{n}  current {cur:8.3f}  best {best:8.3f}", flush=True)
-        res = opt.run(city, obj, Evaluator(sim_kw={"gap_tol": 1e-3}), progress=prog)
-        final = obj.score(city, Evaluator(), cost_nzd=sum(s.cost_nzd for s in res.kept))
+        res = opt.run(city, obj, Evaluator.for_city(city, 1e-3), progress=prog)
+        final = obj.score(city, Evaluator.for_city(city), cost_nzd=sum(s.cost_nzd for s in res.kept))
         print(f"\nScore {final.total:.3f} (start 0.000), {len(res.kept)} changes, "
               f"${sum(s.cost_nzd for s in res.kept)/1e6:,.1f}M, {res.seconds/60:.1f} min")
         for n, v in final.pct_change.items():
@@ -86,7 +99,7 @@ def main(argv=None):
         from .sim.clock import DaySimulation
         ev = [Roadworks(road_id=int(r), start_h=float(s), end_h=float(e), capacity_factor=float(c))
               for r, s, e, c in (x.split(":") for x in a.roadworks)]
-        day = DaySimulation(Evaluator(), ev).run(city)
+        day = DaySimulation(Evaluator.for_city(city), ev).run(city)
         for h in day.hours:
             print(f"  {h.hour:02d}:00  traffic {h.od_scale:4.0%}  delay/trip {h.mean_delay_min:5.2f} min  "
                   f"veh·h {h.vehicle_hours:8,.0f}  {'; '.join(h.active_events)}")

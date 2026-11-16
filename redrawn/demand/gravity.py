@@ -48,10 +48,16 @@ class GravityDemand:
 
     def run(self, city: City, cost_min: np.ndarray, zone_ids: list[int]) -> DemandResult:
         zones = [city.zones[z] for z in zone_ids]
-        P = np.array([z.population for z in zones]) * self.trip_rate * self.car_share
-        A = np.array([z.jobs + self.other_attraction * z.population for z in zones], float)
-        if A.sum() > 0:
-            A *= P.sum() / A.sum()
+        ext = np.array([getattr(z, "kind", "internal") == "external" for z in zones])
+        # internal zones: trips from residents; external gateways: counted traffic in and out
+        P = np.where(ext, [getattr(z, "ext_in", 0.0) for z in zones],
+                     np.array([z.population for z in zones]) * self.trip_rate * self.car_share)
+        A_int = np.array([z.jobs + self.other_attraction * z.population for z in zones], float)
+        A_int[ext] = 0.0
+        A_ext = np.where(ext, [getattr(z, "ext_out", 0.0) for z in zones], 0.0)
+        # attractions must total the same as productions: scale the internal part
+        room = max(P.sum() - A_ext.sum(), 0.0)
+        A = A_ext + (A_int * room / A_int.sum() if A_int.sum() > 0 else 0.0)
         c = np.where(np.isfinite(cost_min), cost_min, 1e6)
         F = np.exp(-self.beta * c)
         np.fill_diagonal(F, 0.0)                  # intrazonal trips do not use the network

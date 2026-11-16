@@ -35,6 +35,8 @@ class Node:
     x: float
     y: float
     kind: str = "junction"  # junction | centroid
+    control: str = ""       # "" | signal | roundabout | stop ...
+    delay_s: float = 0.0    # average delay for traffic entering this junction (signals etc.)
 
 
 @dataclass
@@ -53,6 +55,7 @@ class Road:
     protected: bool = False      # optimisers may not change it
     cap_per_lane: float | None = None
     capacity_factor: float = 1.0  # temporary reductions, e.g. roadworks
+    ff_speed_factor: float = 1.0  # real free-flow speed / posted limit (intersections, parking); calibrated
     geom: list | None = None      # optional polyline [[x, y], ...] from u to v, for drawing
     source: str = ""              # e.g. "osm:way/12345"
 
@@ -63,7 +66,7 @@ class Road:
 
     @property
     def free_flow_s(self) -> float:
-        return self.length_m / max(self.speed_kph / 3.6, 0.1)
+        return self.length_m / max(self.speed_kph * self.ff_speed_factor / 3.6, 0.1)
 
 
 @dataclass
@@ -200,7 +203,7 @@ class Network:
             for a, b in dirs:
                 T.append(index[a]); H.append(sink.get(b, index[b])); L.append(r.length_m)
                 drive = r.drive and r.lanes > 0 and r.speed_kph > 0
-                F.append(r.free_flow_s if drive else np.inf)
+                F.append(r.free_flow_s + self.nodes[b].delay_s if drive else np.inf)
                 C.append(r.capacity_vph if drive else 1.0)
                 R.append(r.id); W.append(r.walk); D.append(drive)
         return CompiledNetwork(node_ids, index, xy, np.array(T, np.int64), np.array(H, np.int64),

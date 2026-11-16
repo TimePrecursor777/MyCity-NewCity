@@ -201,7 +201,7 @@ class MainWindow(QMainWindow):
         self.legend = QLabel(); self.legend.setWordWrap(True); self.legend.setTextFormat(Qt.RichText)
         v.addSpacing(8); v.addWidget(self.legend)
         v.addSpacing(8)
-        cz = QCheckBox("Show zones (circle = residents)"); cz.setChecked(True)
+        cz = QCheckBox("Show zones (shade = people + jobs per ha)"); cz.setChecked(True)
         cz.toggled.connect(lambda on: (setattr(self.map, "show_zones", on), self.map.recolour()))
         cc = QCheckBox("Show zone connectors")
         cc.toggled.connect(lambda on: (setattr(self.map, "show_connectors", on), self.map.recolour()))
@@ -320,7 +320,7 @@ class MainWindow(QMainWindow):
     def load_city(self, city: City):
         self.base = city
         self.city = copy.deepcopy(city)
-        self.ev = Evaluator()
+        self.ev = Evaluator.for_city(city)
         self.run, self.metrics, self.start_metrics, self.day, self.opt = None, {}, {}, None, None
         self.events.clear(); self.rw_list.clear(); self.kept.clear()
         self.map.road_values.clear(); self.map.changed.clear()
@@ -390,7 +390,8 @@ class MainWindow(QMainWindow):
             return
         self._busy("Running the transport model (demand → traffic equilibrium)…")
         city, ev = self.city, self.ev
-        names = [n for n in list(DEFAULT_WEIGHTS) + ["resilience"]]
+        # "resilience" re-runs the model once per critical road, so it only runs when the optimiser asks for it
+        names = list(DEFAULT_WEIGHTS)
 
         def job(cb):
             run = ev.run(city, progress=lambda i, g: cb(("assign", i, g)))
@@ -526,7 +527,7 @@ class MainWindow(QMainWindow):
         self.optimiser = opt
         city = self.city
         # a looser equilibrium gap while searching; the final plan is re-checked at full accuracy
-        search_ev = Evaluator(sim_kw={"gap_tol": 1e-3})
+        search_ev = Evaluator.for_city(city, gap_tol=1e-3)
         trace = []
         self._busy("Optimising…")
         self.btn_stop.setEnabled(True)
