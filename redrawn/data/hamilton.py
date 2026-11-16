@@ -507,3 +507,41 @@ def load_sa1_zones(table: Path = OUT / "zones_sa1_2023.csv", raw: Path = RAW) ->
                                      "split by District Plan business/industrial land",
                               code=r["code"], geom=outlines.get(r["code"]), max_density_pph=250.0))
     return zones
+
+
+NZTA_SITES_URL = ("https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/"
+                  "Assets_SHTrafficMonitoringSites/FeatureServer/0")
+
+
+def load_nzta_counts(raw: Path = RAW, target_year_offset: int = 3) -> list[dict]:
+    """NZTA state highway traffic monitoring sites near Hamilton (AADT).
+
+    The layer gives AADT for "1 to 5 years ago". With the layer current to 2025,
+    `target_year_offset=3` picks the 2023 value to line up with the census and
+    council counts, falling back to the nearest other year. Ramps are skipped.
+    Inc/Dec are the two directions along the highway; `Both` is two-way.
+    """
+    p = raw / "nzta_sites.geojson"
+    if not p.exists():
+        from .arcgis import download_layer
+        download_layer(NZTA_SITES_URL, p, where="region LIKE '03%'")
+    order = [target_year_offset] + sorted({1, 2, 3, 4, 5} - {target_year_offset},
+                                          key=lambda k: abs(k - target_year_offset))
+    out = []
+    for f in json.loads(p.read_text())["features"]:
+        q, g = f["properties"], f.get("geometry")
+        if not g or (q.get("lane") or "") == "Ramp":
+            continue
+        adt, used = None, None
+        for k in order:
+            v = q.get(f"aadt{k}yearago" if k == 1 else f"aadt{k}yearsago")
+            if v:
+                adt, used = float(v), 2026 - k
+                break
+        if not adt:
+            continue
+        x, y = g["coordinates"][:2]
+        out.append({"site": f"NZTA {q.get('siteref')}", "road": f"State Highway {q.get('sh')}",
+                    "where": q.get("description") or "", "direction": {"Both": "Both"}.get(q.get("lane"), q.get("lane") or ""),
+                    "adt": adt, "year": used, "x": float(x), "y": float(y), "type": "NZTA", "sh": q.get("sh")})
+    return out
