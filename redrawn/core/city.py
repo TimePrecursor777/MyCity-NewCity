@@ -31,6 +31,11 @@ class Zone:
     protected: bool = False
     max_density_pph: float = 250.0   # people per hectare, planning cap
     source: str = "estimate"          # where the numbers came from
+    kind: str = "internal"            # internal | external (a gateway where roads leave the model)
+    ext_in: float = 0.0               # external zones: vehicles entering per peak hour
+    ext_out: float = 0.0              # external zones: vehicles leaving per peak hour
+    code: str = ""                    # official area code, e.g. Stats NZ SA2 2023
+    geom: list | None = None          # outline [[x, y], ...] for drawing
 
     @property
     def density_pph(self) -> float:
@@ -55,17 +60,33 @@ class City:
 
     def connect_zones(self, max_connectors: int = 4):
         """Create a centroid node for every zone and link it to the nearest junctions."""
+        """Zones connect only to junctions on ordinary streets (local, collector,
+        arterial), never straight onto a motorway or trunk road."""
         net = self.network
-        junctions = [n for n in net.nodes.values() if n.kind == "junction" and _has_drive(net, n.id)]
+        ok_kinds = {"local", "collector", "arterial"}
+        good: set[int] = set()
+        for r in net.roads.values():
+            if r.drive and r.kind in ok_kinds:
+                good.add(r.u); good.add(r.v)
+        junctions = [n for n in net.nodes.values() if n.kind == "junction" and n.id in good]
+        if not junctions:
+            return
+        import numpy as np
+        xy = np.array([[n.x, n.y] for n in junctions])
         for z in self.zones.values():
             if z.centroid_node is not None and z.centroid_node in net.nodes:
                 continue
             c = net.add_node(z.x, z.y, kind="centroid")
             z.centroid_node = c.id
-            near = sorted(junctions, key=lambda n: (n.x - z.x) ** 2 + (n.y - z.y) ** 2)[:max_connectors]
-            for n in near:
+            picks = _spread_inside(xy, z.geom, max_connectors) if z.geom else []
+            if not picks:
+                d2 = (xy[:, 0] - z.x) ** 2 + (xy[:, 1] - z.y) ** 2
+                picks = [int(k) for k in np.argsort(d2)[:max_connectors]]
+            for k in picks:
+                n = junctions[k]
                 d = math.hypot(n.x - z.x, n.y - z.y)
-                net.add_road(c.id, n.id, kind="connector", length_m=max(d, 50.0), protected=True)
+                # connector time ~ driving local streets from the zone's homes to this point
+                net.add_road(c.id, n.id, kind="connector", length_m=max(d * 0.5, 50.0), protected=True)
 
     def totals(self) -> dict:
         return {"population": sum(z.population for z in self.zones.values()),
@@ -93,8 +114,22 @@ class City:
         return city
 
 
-def _has_drive(net: Network, nid: int) -> bool:
-    for r in net.roads.values():
-        if (r.u == nid or r.v == nid) and r.drive and r.kind != "connector":
-            return True
-    return False
+def _spread_inside(xy, outline, k):
+    """Up to k junctions inside the zone outline, spread out (farthest-point sampling)."""
+    import numpy as np
+    import shapely
+    from shapely.geometry import Polygon
+    inside = np.flatnonzero(shapely.contains_xy(Polygon(outline), xy[:, 0], xy[:, 1]))
+    if len(inside) == 0:
+        return []
+    pts = xy[inside]
+    centre = pts.mean(0)
+    chosen = [int(np.argmin(((pts - centre) ** 2).sum(1)))]
+    dmin = ((pts - pts[chosen[0]]) ** 2).sum(1)
+    while len(chosen) < min(k, len(inside)):
+        j = int(np.argmax(dmin))
+        if dmin[j] <= 0:
+            break
+        chosen.append(j)
+        dmin = np.minimum(dmin, ((pts - pts[j]) ** 2).sum(1))
+    return [int(inside[j]) for j in chosen]

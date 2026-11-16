@@ -115,8 +115,12 @@ except Exception:  # numba missing or unsupported Python: fall back to numpy pat
 
 @register("simulator", "static_equilibrium")
 class StaticEquilibrium:
-    def __init__(self, max_iter: int = 1000, gap_tol: float = 1e-4, alpha: float = 0.15, beta: float = 4.0):
+    def __init__(self, max_iter: int = 1000, gap_tol: float = 1e-4, alpha: float = 0.15, beta: float = 4.0,
+                 method: str = "cfw"):
+        """method: "cfw" (conjugate Frank-Wolfe, default, much faster) or "fw" (classic)."""
         self.max_iter, self.gap_tol, self.alpha, self.beta = max_iter, gap_tol, alpha, beta
+        self.method = method
+        self.cfw_delta = 0.2   # tested: 0.2 converges fastest on both test and Hamilton networks
 
     def run(self, cn: CompiledNetwork, origins: np.ndarray, dests: np.ndarray, od: np.ndarray,
             progress=None) -> AssignmentResult:
@@ -124,6 +128,7 @@ class StaticEquilibrium:
         cap = cn.cap
         x = all_or_nothing(cn, fft, origins, od, dests)
         gap, history, it = np.inf, [], 0
+        s_prev = None
         for it in range(1, self.max_iter + 1):
             t = bpr(fft, x, cap, self.alpha, self.beta)
             y = all_or_nothing(cn, t, origins, od, dests)
@@ -135,14 +140,29 @@ class StaticEquilibrium:
                 progress(it, gap)
             if gap < self.gap_tol:
                 break
-            d = y - x
+            s = y
+            if self.method == "cfw" and s_prev is not None:
+                # Conjugate Frank-Wolfe (Mitradjieva & Lindberg 2013): mix the new
+                # all-or-nothing solution with the previous search target so the
+                # direction is conjugate w.r.t. the (diagonal) Hessian of the objective.
+                H = fft * self.alpha * self.beta * np.power(np.maximum(x, 0) / cap, self.beta - 1) / cap
+                a_ = s_prev - x
+                N = float(np.dot(a_ * H, y - x))
+                D = float(np.dot(a_ * H, y - s_prev))
+                lam = N / D if D != 0 else 0.0
+                lam = min(max(lam, 0.0), 1 - self.cfw_delta)
+                s = lam * s_prev + (1 - lam) * y
+            d = s - x
             # bisection on the derivative of the Beckmann objective
             lo, hi = 0.0, 1.0
             for _ in range(30):
                 mid = (lo + hi) / 2
                 g = np.dot(d, bpr(fft, x + mid * d, cap, self.alpha, self.beta))
                 lo, hi = (mid, hi) if g < 0 else (lo, mid)
-            x = x + (lo + hi) / 2 * d
+            step = (lo + hi) / 2
+            x = x + step * d
+            # restart from plain Frank-Wolfe if the conjugate direction has stopped making progress
+            s_prev = s if step > 1e-6 else None
         t = bpr(fft, x, cap, self.alpha, self.beta)
         drive = cn.drive_ok
         return AssignmentResult(flow=x, time=np.where(drive, t, np.inf), vc=np.where(drive, x / cap, 0.0),

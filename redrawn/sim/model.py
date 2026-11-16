@@ -52,6 +52,14 @@ class Evaluator:
         self._cache: dict = {}
         self.fixed_demand: DemandResult | None = None   # set to hold demand constant
 
+    @classmethod
+    def for_city(cls, city: City, gap_tol: float | None = None) -> "Evaluator":
+        """An evaluator using the calibrated demand settings stored with the city, if any."""
+        p = city.meta.get("calibration") or {}
+        demand_kw = {"trip_rate": p["trips"], "car_share": 1.0, "beta": p["beta"]} if p else {}
+        sim_kw = {"gap_tol": gap_tol} if gap_tol else {}
+        return cls(demand_kw=demand_kw, sim_kw=sim_kw)
+
     def run(self, city: City, progress=None, od_scale: float | None = None) -> ModelRun:
         key = (id(city), city.version, od_scale)
         if key in self._cache:

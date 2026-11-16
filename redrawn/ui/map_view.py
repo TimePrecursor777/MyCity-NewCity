@@ -98,7 +98,19 @@ class MapView(QGraphicsView):
                     self.ghost_items.append(g)
         maxpop = max([z.population for z in self.city.zones.values()] + [1])
         for z in self.city.zones.values():
-            rad = 120 + 650 * math.sqrt(z.population / maxpop)
+            if z.geom:     # real outline (census area)
+                path = QPainterPath()
+                path.moveTo(z.geom[0][0], -z.geom[0][1])
+                for x, y in z.geom[1:]:
+                    path.lineTo(x, -y)
+                path.closeSubpath()
+                e = QGraphicsPathItem(path)
+                e.setData(0, ("zone", z.id))
+                e.setZValue(-1)
+                sc.addItem(e)
+                self.zone_items[z.id] = e
+                continue
+            rad = 120 + 650 * math.sqrt(z.population / maxpop) if z.kind != "external" else 250
             e = QGraphicsEllipseItem(z.x - rad, -z.y - rad, 2 * rad, 2 * rad)
             e.setData(0, ("zone", z.id))
             e.setZValue(0)
@@ -161,10 +173,18 @@ class MapView(QGraphicsView):
             z = self.city.zones[zid]
             e.setVisible(self.show_zones)
             sel = self.selected == ("zone", zid)
-            base = QColor("#2f6fb5" if z.jobs > z.population * 0.8 else "#3e9a5c")
-            fill = QColor(base); fill.setAlpha(70 if sel else 28)
+            if z.kind == "external":
+                base = QColor("#8a4fc0")
+            else:
+                base = QColor("#2f6fb5" if z.jobs > z.population * 0.8 else "#3e9a5c")
+            fill = QColor(base)
+            if z.geom:   # shade census areas by how many people + jobs per hectare
+                dens = (z.population + z.jobs) / max(z.area_m2 / 1e4, 0.01)
+                fill.setAlpha(min(int(12 + dens * 1.2), 110) if not sel else 140)
+            else:
+                fill.setAlpha(70 if sel else 28)
             e.setBrush(QBrush(fill))
-            pen = QPen(QColor("#111111") if sel else base, 2.5 if sel else 1.0)
+            pen = QPen(QColor("#111111") if sel else base, 2.5 if sel else (0.4 if z.geom else 1.0))
             pen.setCosmetic(True)
             e.setPen(pen)
 

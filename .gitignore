@@ -5,3 +5,5 @@ data/cache/
 *.city.json.gz
 .venv/
 *.egg-info/
+data/raw/
+!data/hamilton/*.city.json.gz
