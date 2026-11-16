@@ -1,0 +1,44 @@
+# How the optimiser searches
+
+## Simulated annealing
+
+There are far too many possible cities to check them all, so the optimiser
+does a guided search:
+
+1. Pick a random **move**: change a road's lanes, change its speed limit, add a
+   short missing link, close a local street, or move some planned homes or jobs
+   to another zone.
+2. Apply it and **re-run the full model**: demand, traffic equilibrium and
+   every measure.
+3. If the score improved, keep it. If it got worse, *sometimes* keep it anyway.
+   The chance falls as the search goes on (the "temperature" cools). Early on
+   this lets the search escape dead ends. By the end only improvements are
+   kept.
+4. Repeat. At the end, go back to the best city found.
+
+## Tidying up the plan
+
+After the search, every kept change is tested on its own: undo it and
+re-score. If the city is no worse without it, it is dropped. What survives is
+labelled with its value, for example *"Without this change the score would be
+0.07 worse."* Changes that build on a later change, like widening a road that
+a later change also touches, cannot be tested alone and are labelled as such.
+
+## Rules it always follows
+
+- Never touches anything marked *protected* (the Expressway, zone connectors).
+- Never builds a link across a barrier such as the river.
+- Never closes a road if any zone would be cut off.
+- Keeps speed limits within NZ practice for the road type (local ≤ 50,
+  collector ≤ 60, arterial ≤ 80 km/h).
+- Never plans more people in a zone than its density cap.
+
+## Getting good results
+
+- **More attempts = better plans.** 200 attempts is a quick look. Thousands are
+  better for real decisions (run it overnight from the command line).
+- **Try different random seeds.** If several runs agree on a change, it is
+  robust.
+- **The result depends on the weights.** A plan that minimises driving time
+  looks very different from one that minimises crash risk. That is a value
+  judgement for people to make.

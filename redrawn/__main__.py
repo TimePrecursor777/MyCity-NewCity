@@ -1,0 +1,97 @@
+"""Command line.
+
+    python -m redrawn ui [city.json.gz]          open the desktop app
+    python -m redrawn synth out.city.json.gz     build the synthetic test city
+    python -m redrawn import-osm --out hamilton.city.json.gz [--file osm.json] [--zones zones.csv]
+    python -m redrawn model city.json.gz         run the model and print scores
+    python -m redrawn optimise city.json.gz --iterations 500 --out plan.city.json.gz
+    python -m redrawn day city.json.gz [--roadworks ROAD_ID:START:END:CAPACITY ...]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+
+from .core.city import City
+from .core.registry import get, load_plugins
+
+
+def _print_scores(results):
+    for n, r in results.items():
+        print(f"  {n:16s} {r.value:>14,.2f} {r.unit:10s}  {r.explanation}")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="redrawn", description="City layout optimiser")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("ui"); s.add_argument("city", nargs="?")
+    s = sub.add_parser("synth"); s.add_argument("out")
+    s = sub.add_parser("import-osm"); s.add_argument("--out", required=True)
+    s.add_argument("--file", help="Overpass JSON saved earlier; omit to download Hamilton")
+    s.add_argument("--zones", help="zones CSV (name,lat,lon,area_km2,population,jobs)")
+    s.add_argument("--population", type=float, default=190_000)
+    s.add_argument("--jobs", type=float, default=100_000)
+    s = sub.add_parser("model"); s.add_argument("city")
+    s = sub.add_parser("optimise"); s.add_argument("city"); s.add_argument("--iterations", type=int, default=300)
+    s.add_argument("--budget", type=float, default=150, help="NZD millions"); s.add_argument("--seed", type=int, default=1)
+    s.add_argument("--weights", help='JSON, e.g. {"vehicle_hours":1,"road_safety":2}')
+    s.add_argument("--out")
+    s = sub.add_parser("day"); s.add_argument("city"); s.add_argument("--roadworks", nargs="*", default=[])
+    a = p.parse_args(argv)
+    load_plugins()
+
+    if a.cmd == "ui":
+        from .ui.app import main as ui_main
+        return ui_main(a.city)
+    if a.cmd == "synth":
+        c = get("importer", "synthetic")(); c.save(a.out); print(c.totals()); return 0
+    if a.cmd == "import-osm":
+        c = get("importer", "osm")(path=a.file, zones_csv=a.zones, population=a.population, jobs=a.jobs)
+        c.save(a.out); print(c.totals()); return 0
+
+    from .sim.model import Evaluator
+    city = City.load(a.city)
+    if a.cmd == "model":
+        from .optimise.objective import Objective
+        ev = Evaluator(); obj = Objective()
+        t = time.time(); res = obj.measure(city, ev)
+        run = ev.run(city)
+        print(f"{city.name}: {city.totals()}  ({time.time()-t:.1f}s, gap {run.assignment.gap:.1e})")
+        _print_scores(res); return 0
+    if a.cmd == "optimise":
+        from .optimise.objective import Objective, DEFAULT_WEIGHTS
+        w = json.loads(a.weights) if a.weights else dict(DEFAULT_WEIGHTS)
+        obj = Objective(weights=w, budget_nzd=a.budget * 1e6)
+        opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed)
+
+        def prog(i, n, cur, best):
+            if i % 10 == 0 or i == n:
+                print(f"  attempt {i}/{n}  current {cur:8.3f}  best {best:8.3f}", flush=True)
+        res = opt.run(city, obj, Evaluator(sim_kw={"gap_tol": 1e-3}), progress=prog)
+        final = obj.score(city, Evaluator(), cost_nzd=sum(s.cost_nzd for s in res.kept))
+        print(f"\nScore {final.total:.3f} (start 0.000), {len(res.kept)} changes, "
+              f"${sum(s.cost_nzd for s in res.kept)/1e6:,.1f}M, {res.seconds/60:.1f} min")
+        for n, v in final.pct_change.items():
+            print(f"  {n:16s} {v:+.2f}%")
+        print("\nPlan:")
+        for s in res.kept:
+            print(f"  - {s.description}\n      {s.reason}")
+        if a.out:
+            city.save(a.out)
+        return 0
+    if a.cmd == "day":
+        from .core.changes import Roadworks
+        from .sim.clock import DaySimulation
+        ev = [Roadworks(road_id=int(r), start_h=float(s), end_h=float(e), capacity_factor=float(c))
+              for r, s, e, c in (x.split(":") for x in a.roadworks)]
+        day = DaySimulation(Evaluator(), ev).run(city)
+        for h in day.hours:
+            print(f"  {h.hour:02d}:00  traffic {h.od_scale:4.0%}  delay/trip {h.mean_delay_min:5.2f} min  "
+                  f"veh·h {h.vehicle_hours:8,.0f}  {'; '.join(h.active_events)}")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

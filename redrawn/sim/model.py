@@ -1,0 +1,85 @@
+"""Run the full transport model on a city, with caching.
+
+Evaluator.run(city) does, in order:
+  compile network -> free-flow travel times between zones -> demand (gravity)
+  -> traffic assignment (equilibrium) -> congested travel times between zones.
+
+Results are cached against `city.version`, so metrics that need the same model
+run share it.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from ..core.city import City
+from ..core.network import CompiledNetwork, WALK_SPEED_MS
+from ..core.registry import get
+from ..demand.gravity import DemandResult
+from .assignment import AssignmentResult
+
+
+@dataclass
+class ModelRun:
+    cn: CompiledNetwork
+    zone_ids: list[int]
+    origins: np.ndarray
+    dests: np.ndarray
+    ff_skim_min: np.ndarray      # free-flow car time, minutes, zone x zone
+    demand: DemandResult
+    assignment: AssignmentResult
+    car_skim_min: np.ndarray     # congested car time
+    walk_skim_min: np.ndarray    # walking time on walkable links
+
+    def road_values(self, arc_values: np.ndarray, how="max") -> dict[int, float]:
+        """Collapse per-arc values (two directions) to one value per road."""
+        out: dict[int, float] = {}
+        for rid, v in zip(self.cn.road_id.tolist(), arc_values.tolist()):
+            if how == "sum":
+                out[rid] = out.get(rid, 0.0) + v
+            else:
+                out[rid] = max(out.get(rid, -np.inf), v)
+        return out
+
+
+class Evaluator:
+    def __init__(self, demand: str = "gravity", simulator: str = "static_equilibrium",
+                 demand_kw: dict | None = None, sim_kw: dict | None = None, demand_scale: float = 1.0):
+        self.demand = get("demand", demand)(**(demand_kw or {}))
+        self.sim = get("simulator", simulator)(**(sim_kw or {}))
+        self.demand_scale = demand_scale
+        self._cache: dict = {}
+        self.fixed_demand: DemandResult | None = None   # set to hold demand constant
+
+    def run(self, city: City, progress=None, od_scale: float | None = None) -> ModelRun:
+        key = (id(city), city.version, od_scale)
+        if key in self._cache:
+            return self._cache[key]
+        cn = city.network.compile()
+        zone_ids = sorted(z for z, zone in city.zones.items() if zone.centroid_node is not None)
+        origins = np.array([cn.node_index[city.zones[z].centroid_node] for z in zone_ids])
+        dests = np.array([cn.sink_index[city.zones[z].centroid_node] for z in zone_ids])
+
+        ff = self._skim(cn, np.where(cn.drive_ok, cn.fft, np.inf), origins, dests, cn.drive_ok)
+        if self.fixed_demand is not None:
+            dem = self.fixed_demand
+        else:
+            dem = self.demand.run(city, ff, zone_ids)
+        od = dem.od * self.demand_scale * (od_scale if od_scale is not None else 1.0)
+        res = self.sim.run(cn, origins, dests, od, progress=progress)
+        car = self._skim(cn, res.time, origins, dests, cn.drive_ok)
+        walk = self._skim(cn, cn.length / WALK_SPEED_MS, origins, dests, cn.walk_ok)
+        run = ModelRun(cn, zone_ids, origins, dests, ff, dem, res, car, walk)
+        if len(self._cache) > 8:
+            self._cache.clear()
+        self._cache[key] = run
+        return run
+
+    @staticmethod
+    def _skim(cn, arc_seconds, origins, dests, mask) -> np.ndarray:
+        w = np.where(np.isfinite(arc_seconds), arc_seconds, 1e9)
+        dist, *_ = cn.shortest(w, origins, mask=mask)
+        m = dist[:, dests] / 60.0
+        m[m > 1e6] = np.inf
+        return m
