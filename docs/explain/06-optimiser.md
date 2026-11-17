@@ -16,6 +16,20 @@ does a guided search:
    kept.
 4. Repeat. At the end, go back to the best city found.
 
+## Bold moves ("rebuild" runs)
+
+With `python -m redrawn optimise city.json.gz --bold`, two further moves are
+tried:
+
+- **New arterial road:** a 1-4 km arterial joining two busy-road junctions that
+  are a long detour apart today. Costed at about $12M per km.
+- **Relocate:** shift 25-50% of a zone's homes or jobs to another zone, within
+  its density cap.
+
+For Hamilton, new roads may never cross the Waikato River, streams or lakes. The
+outlines come from the council's open Rivers and Lakes layer (CC BY 4.0) and
+are stored in the city as `barriers`. Existing bridges are unaffected.
+
 ## Tidying up the plan
 
 After the search, every kept change is tested on its own: undo it and
