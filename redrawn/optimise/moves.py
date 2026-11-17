@@ -86,13 +86,56 @@ class NewLinkMove(Move):
         return AddRoad(u=a.id, v=b.id, kind="local")
 
 
+_BARRIER_CACHE: dict = {}
+
+
+@register("move", "new_arterial")
+class NewArterialMove(Move):
+    """A bold link: a new arterial road 1-4 km long between two busy-road junctions.
+
+    Only proposed where the trip between the ends is a long detour by road
+    today, and never across a river or lake.
+    """
+    def __init__(self, min_m=1000, max_m=4000, detour_ratio=1.8):
+        self.min_m, self.max_m, self.ratio = min_m, max_m, detour_ratio
+
+    def propose(self, city, rng):
+        net = city.network
+        busy = {"arterial", "collector", "trunk"}
+        ends = set()
+        for r in net.roads.values():
+            if r.kind in busy and r.drive:
+                ends.update((r.u, r.v))
+        junc = [net.nodes[i] for i in sorted(ends) if net.nodes[i].kind == "junction"]
+        if len(junc) < 2:
+            return None
+        a = junc[rng.integers(len(junc))]
+        near = [b for b in junc if b.id != a.id and self.min_m <= math.hypot(a.x - b.x, a.y - b.y) <= self.max_m]
+        if not near:
+            return None
+        b = near[rng.integers(len(near))]
+        if _crosses_barrier(city, a, b):
+            return None
+        straight = math.hypot(a.x - b.x, a.y - b.y)
+        cn = net.compile()
+        d, *_ = cn.shortest(cn.length, [cn.node_index[a.id]], mask=cn.drive_ok, limit=straight * self.ratio)
+        if np.isfinite(d[0, cn.node_index[b.id]]):
+            return None
+        return AddRoad(u=a.id, v=b.id, kind="arterial")
+
+
 def _crosses_barrier(city, a, b) -> bool:
     """True if a new road a-b would cross a barrier (river, rail) given in city.meta."""
-    for seg in city.meta.get("barriers", []):
-        for (x1, y1), (x2, y2) in zip(seg[:-1], seg[1:]):
-            if _segments_cross((a.x, a.y), (b.x, b.y), (x1, y1), (x2, y2)):
-                return True
-    return False
+    segs = city.meta.get("barriers", [])
+    if not segs:
+        return False
+    key = id(segs)
+    if _BARRIER_CACHE.get("key") != key:
+        from shapely.geometry import MultiLineString
+        from shapely.prepared import prep
+        _BARRIER_CACHE.update(key=key, geom=prep(MultiLineString([[tuple(p) for p in s] for s in segs if len(s) > 1])))
+    from shapely.geometry import LineString
+    return bool(_BARRIER_CACHE["geom"].intersects(LineString([(a.x, a.y), (b.x, b.y)])))
 
 
 def _segments_cross(p1, p2, p3, p4) -> bool:
@@ -153,3 +196,14 @@ class MovePeopleMove(Move):
         if amt < 10:
             return None
         return MovePeople(src=s.id, dst=d.id, amount=round(amt), what=what)
+
+
+@register("move", "relocate")
+class RelocateMove(MovePeopleMove):
+    """A bold suburb move: shift a large share (25-50%) of a zone's homes or jobs to a zone elsewhere."""
+    def __init__(self):
+        super().__init__(share=0.4, max_amount=5000, jobs_prob=0.3)
+
+    def propose(self, city, rng):
+        self.share = float(rng.uniform(0.25, 0.5))
+        return super().propose(city, rng)

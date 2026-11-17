@@ -21,6 +21,8 @@ from .registry import register
 COSTS = {
     "lane_km_new": 6_000_000,      # widening an urban road, per lane-km
     "road_km_new_local": 4_000_000,
+    "road_km_new_collector": 7_000_000,
+    "road_km_new_arterial": 12_000_000,
     "lane_km_remove": 400_000,     # reallocating a lane (kerbs, marking, signals)
     "speed_change_per_km": 20_000,
     "rezone_per_ha": 50_000,
@@ -107,7 +109,7 @@ class AddRoad(Change):
         n = city.network.nodes
         import math
         km = math.hypot(n[self.u].x - n[self.v].x, n[self.u].y - n[self.v].y) / 1000
-        return km * COSTS["road_km_new_local"]
+        return km * COSTS.get(f"road_km_new_{self.kind}", COSTS["road_km_new_local"])
     def describe(self, city):
         return f"New {self.kind} road joining nodes {self.u} and {self.v}"
     def targets(self):

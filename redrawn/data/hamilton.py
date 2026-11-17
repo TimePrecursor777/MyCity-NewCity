@@ -461,9 +461,29 @@ def build(raw: str | Path = RAW, zones: str = "sa1", buffer_m: float = 2500, gat
         add_gateways(city, boundary=city_boundary(raw), counts=load_all_counts(net, raw))
     if use_census and (CENSUS / "travel_to_work_sa2_2023.csv").exists():
         add_census(city, zones)
-    # the Waikato River as a barrier for new-link moves: approximated by bridges' absence is not enough,
-    # so use the river centreline if available in meta later (see roadmap)
+    barriers = water_barriers(raw)
+    if barriers:
+        city.meta["barriers"] = barriers
     return city
+
+
+def water_barriers(raw: Path = RAW, min_area_m2: float = 5000.0, tol_m: float = 4.0) -> list[list[list[float]]]:
+    """Outlines of rivers, streams and lakes (HCC Rivers and Lakes, CC BY 4.0) as polylines.
+
+    Optimiser moves may not build new roads across them; existing bridges are unaffected.
+    """
+    from shapely.geometry import shape
+    if not (raw / "rivers.geojson").exists():
+        return []
+    out = []
+    for f in _features("rivers", raw):
+        g = shape(f["geometry"])
+        if g.is_empty or g.area < min_area_m2:
+            continue
+        for poly in getattr(g, "geoms", [g]):
+            for ring in [poly.exterior, *poly.interiors]:
+                out.append([[round(x, 1), round(y, 1)] for x, y in ring.simplify(tol_m).coords])
+    return out
 
 
 CENSUS = OUT / "census"

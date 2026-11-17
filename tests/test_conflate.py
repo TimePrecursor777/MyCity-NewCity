@@ -107,3 +107,35 @@ def test_reverse_share_keeps_total():
     one = GravityDemand(trip_rate=0.2, car_share=1.0).run(c, cost, [0, 1]).od
     two = GravityDemand(trip_rate=0.2, car_share=1.0, reverse_share=0.25).run(c, cost, [0, 1]).od
     assert abs(one.sum() - two.sum()) < 1e-6 and abs(two[1, 0] - 0.25 * one[0, 1]) < 1e-6
+
+
+def _grid_city(river_x=None):
+    net = Network()
+    ids = {}
+    for i in range(7):
+        for j in range(2):
+            ids[i, j] = net.add_node(i * 700.0, j * 2000.0).id
+    for j in range(2):
+        for i in range(6):
+            if (i, j) != (3, 1):              # a gap: the two sides are far apart by road
+                net.add_road(ids[i, j], ids[i + 1, j], kind="arterial")
+    net.add_road(ids[0, 0], ids[0, 1], kind="arterial")
+    c = City("t", net)
+    if river_x is not None:
+        c.meta["barriers"] = [[[river_x, -100.0], [river_x, 2100.0]]]
+    return c
+
+
+def test_new_arterial_proposed_and_blocked_by_river():
+    import numpy as np
+    from redrawn.optimise.moves import NewArterialMove
+    mv = NewArterialMove(min_m=1500, max_m=3000, detour_ratio=1.2)
+    got = [mv.propose(_grid_city(), np.random.default_rng(k)) for k in range(40)]
+    assert any(g is not None and g.kind == "arterial" for g in got)
+    # a river across the whole map: no new road may join the two banks
+    blocked = [mv.propose(_grid_city(river_x=2000.0), np.random.default_rng(k)) for k in range(40)]
+    c = _grid_city(river_x=2000.0)
+    for g in blocked:
+        if g is not None:
+            a, b = c.network.nodes[g.u], c.network.nodes[g.v]
+            assert (a.x - 2000.0) * (b.x - 2000.0) > 0
