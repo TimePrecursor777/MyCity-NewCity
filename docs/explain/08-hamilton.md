@@ -35,7 +35,7 @@ Hamilton rather than memorising the data.
 
 ## Calibration
 
-Six parameters are fitted, each with a physical meaning:
+Up to fifteen parameters are fitted, each with a physical meaning:
 
 | Parameter | Meaning |
 |---|---|
@@ -47,6 +47,8 @@ Six parameters are fitted, each with a physical meaning:
 | signal | Average delay at a signalised intersection (seconds) |
 | roundabout | Average delay entering a roundabout (seconds), charged once per roundabout |
 | through | Share of state highway gateway traffic passing through the city |
+| give_way | Delay joining from a minor road at an uncontrolled junction (seconds); roads of equal class pay half |
+| trips, work_peak, school_peak, reverse | Census-demand versions: other trips per resident, share of daily commuters and students travelling in the peak hour, and the share of trips heading the other way |
 
 Results are in `data/hamilton/benchmark/` and in the Scores and Help panels of the app.
 
@@ -82,17 +84,37 @@ words, through traffic takes the old SH1 route instead of the Expressway.
 That points to how the southern gateways connect to the Expressway, and it is
 the next thing to fix.
 
+## What did not help
+
+After the routing fixes (expressway dead ends, OSM speeds, gateways) three
+further ideas were tested at equilibrium gap 1e-3. None moved the headline
+scores, so the remaining gap is not coming from these:
+
+| Experiment | GEH < 5 | R² |
+|---|---|---|
+| Gravity demand only | 26-27% | 0.60-0.62 |
+| Census commuter flows (Stats NZ 2023 SA2-to-SA2, with `work_peak`, `school_peak`, `reverse` fitted) | 25-28% | 0.61 |
+| Give-way delay at uncontrolled junctions (0 s vs 6 s, `give_way`) | 30% vs 31% | 0.59 |
+| Ohaupo Road gateway from the NZTA count (14,499/day, was default 12,000) and counts before 2021 dropped | 30% | 0.59 |
+
+The census demand is kept as an option (`use_census`). The census calibration
+reached an objective of 12.9 against 13.3 for gravity only. The remaining
+errors sit on a few corridors (Cobham Drive, Normandy Avenue, Kahikatea Drive
+modelled at 1.4-2.3x the counts). Closing the gap would probably need signal
+timings from the council (cycle, green split and phasing by site) or a more
+detailed arterial model.
+
 ## Known limits (and what fixes them)
 
 - **Lane counts are partly assumed.** OpenStreetMap records lanes on about a
   quarter of roads; the rest use the class default. Council RAMM data would
   fill the gap.
-- **Give-way and stop junctions** have no explicit delay yet; signals and
-  roundabouts do. Delay is the same for every movement at a junction (no turn
-  penalties).
+- **Give-way junctions** have one delay for minor-road traffic joining
+  (`give_way`); there are no stop-sign or turn-specific penalties. Adding the
+  give-way delay changed the scores by about 1 point.
 - **One car mode only.** Buses, walking and cycling are not separate choices
   yet, so the model can't yet show what happens when people switch modes.
-- **Gateways without a nearby count** (Ohaupo Road, Whatawhata Road, one
-  Expressway end) still use defaults for their road type.
+- **Gateways without a nearby count** (Puketaha Road) still use a default for
+  their road type. Ohaupo Road now uses the NZTA SH3 count.
 - **Daily-to-peak conversion** uses one city-wide factor. Some roads peak
   harder than others.

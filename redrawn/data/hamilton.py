@@ -347,10 +347,11 @@ def add_gateways(city: City, boundary=None, min_class=("motorway", "trunk", "art
                 best = None
                 for c in counts:
                     if any(same_road(nm, r) for nm in (c["road"], c.get("sh_road")) if nm) and \
-                            math.dist((c["x"], c["y"]), (nd.x, nd.y)) < (5000 if r.kind in ("motorway", "trunk") else 4000):
+                            math.dist((c["x"], c["y"]), (nd.x, nd.y)) < (6500 if r.kind in ("motorway", "trunk") else 4000):
                         dd = math.dist((c["x"], c["y"]), (nd.x, nd.y))
-                        if best is None or dd < best[0]:
-                            best = (dd, c)
+                        key = (c["year"] < 2023, dd)      # a current count beats a nearer old one
+                        if best is None or key < best[0]:
+                            best = (key, c)
                 if best:
                     adt = best[1]["adt"] * (2 if best[1]["direction"] != "Both" else 1)
                     src = f"count site {best[1]['site']} ({best[1]['year']})"
@@ -817,12 +818,14 @@ def two_way_counts(counts: list[dict], pair_m: float = 80.0) -> list[dict]:
 
 
 def load_all_counts(net: Network, raw: Path = RAW, near_council_m: float = 150.0, two_way: bool = True,
-                    hourly: bool = True) -> list[dict]:
+                    hourly: bool = True, min_year: int = 2021) -> list[dict]:
     """Council counts plus NZTA state highway sites the council does not already count.
 
     two_way: compare daily counts as two-way totals (see `two_way_counts`).
+    min_year: counts from earlier years are dropped; roads such as the Waikato Expressway
+    (opened 2022) have changed traffic since.
     """
-    hcc = load_counts(raw)
+    hcc = [c for c in load_counts(raw) if c["year"] >= min_year]
     if two_way:
         hcc = two_way_counts(hcc)
     try:
@@ -830,7 +833,7 @@ def load_all_counts(net: Network, raw: Path = RAW, near_council_m: float = 150.0
     except Exception as e:      # NZTA layer unavailable: council counts alone still work
         print(f"NZTA counts not used: {e}")
         return hcc
-    nz = [s for s in nz if not any(_same_road(h["road"], s["road"]) and
+    nz = [s for s in nz if s["year"] >= min_year and not any(_same_road(h["road"], s["road"]) and
                                    math.dist((h["x"], h["y"]), (s["x"], s["y"])) < near_council_m for h in hcc)]
     # sites with measured peak-hour flows by direction replace their daily counts
     peak = snap_to_roads(net, load_nzta_peak(raw)) if hourly else []

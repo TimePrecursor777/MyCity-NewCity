@@ -10,6 +10,8 @@ Fits a handful of physically meaningful parameters:
   art_cap     scale on arterial per-lane capacity
   signal      average delay (seconds) for traffic passing through a signalised intersection
   roundabout  average delay (seconds) for traffic passing through a roundabout
+  give_way    delay (seconds) for traffic joining from a minor road at an uncontrolled junction
+              (equal-class roads pay half)
   through     share of state highway gateway traffic that passes through the city
   reverse     share of the city's peak trips going the "wrong" way (work -> home etc.)
 
@@ -39,6 +41,7 @@ PARAMS = {  # name: (start, low, high)
     "art_cap": (0.8, 0.5, 1.8),
     "signal": (11.0, 0.0, 50.0),
     "roundabout": (6.0, 0.0, 30.0),
+    "give_way": (4.0, 0.0, 20.0),
     "through": (0.3, 0.0, 0.8),
     "reverse": (0.2, 0.0, 0.5),
 }
@@ -87,6 +90,8 @@ def apply_params(base: City, p: dict) -> tuple[City, Evaluator]:
             n.delay_s = p["signal"]
         elif n.control == "roundabout" and "roundabout" in p:
             n.delay_s = p["roundabout"]
+        elif n.control == "" and "give_way" in p:
+            n.give_way_s = p["give_way"]
     for z in city.zones.values():
         if z.kind == "external":
             z.ext_in *= p["ext"]; z.ext_out *= p["ext"]
