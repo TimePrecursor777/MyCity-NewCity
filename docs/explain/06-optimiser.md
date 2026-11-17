@@ -30,6 +30,21 @@ For Hamilton, new roads may never cross the Waikato River, streams or lakes. The
 outlines come from the council's open Rivers and Lakes layer (CC BY 4.0) and
 are stored in the city as `barriers`. Existing bridges are unaffected.
 
+### Scoring a rebuild
+
+A rebuild is judged differently from a traffic fix. `--rebuild` (implies
+`--bold`) swaps in weights that reward a compact, mixed city with short trips:
+
+| Score | Meaning | Better |
+|---|---|---|
+| Average car trip length | Peak-hour vehicle-km per trip | lower |
+| Density where people live | People per hectare, as the average resident experiences it | higher |
+| Jobs-and-homes mismatch | How far the jobs-to-residents ratio within 2 km is from the city-wide ratio | lower |
+
+They sit alongside the existing scores (walkable jobs, car access, safety, cost,
+sprawl). Traffic and car access count for less, and the weights are in
+`REBUILD_WEIGHTS` in `redrawn/optimise/objective.py`.
+
 ## Tidying up the plan
 
 After the search, every kept change is tested on its own: undo it and

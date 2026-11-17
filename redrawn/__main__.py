@@ -42,6 +42,7 @@ def main(argv=None):
     s = sub.add_parser("optimise"); s.add_argument("city"); s.add_argument("--iterations", type=int, default=300)
     s.add_argument("--budget", type=float, default=150, help="NZD millions"); s.add_argument("--seed", type=int, default=1)
     s.add_argument("--weights", help='JSON, e.g. {"vehicle_hours":1,"road_safety":2}')
+    s.add_argument("--rebuild", action="store_true", help="score a compact, mixed city with short trips (implies --bold)")
     s.add_argument("--bold", action="store_true", help="also try new arterial roads and large suburb relocations")
     s.add_argument("--out")
     s = sub.add_parser("day"); s.add_argument("city"); s.add_argument("--roadworks", nargs="*", default=[])
@@ -75,9 +76,10 @@ def main(argv=None):
         print(f"{city.name}: {city.totals()}  ({time.time()-t:.1f}s, gap {run.assignment.gap:.1e})")
         _print_scores(res); return 0
     if a.cmd == "optimise":
-        from .optimise.objective import Objective, DEFAULT_WEIGHTS
+        from .optimise.objective import Objective, DEFAULT_WEIGHTS, REBUILD_WEIGHTS
         from .optimise.annealing import BOLD_MOVES
-        w = json.loads(a.weights) if a.weights else dict(DEFAULT_WEIGHTS)
+        a.bold = a.bold or a.rebuild
+        w = json.loads(a.weights) if a.weights else dict(REBUILD_WEIGHTS if a.rebuild else DEFAULT_WEIGHTS)
         obj = Objective(weights=w, budget_nzd=a.budget * 1e6)
         opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed, moves=BOLD_MOVES if a.bold else None)
 

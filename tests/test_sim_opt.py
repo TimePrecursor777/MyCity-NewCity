@@ -27,3 +27,20 @@ def test_annealing_never_ends_worse_and_score_matches(small_city):
     assert abs(again.total - res.best.total) < 1e-9
     for s in res.kept:
         assert s.reason
+
+
+def test_rebuild_metrics_respond_to_moving_people(small_city):
+    from redrawn.core.changes import MovePeople
+    from redrawn.core.registry import get
+    from redrawn.sim.model import Evaluator
+    ev = Evaluator.for_city(small_city, 1e-2)
+    names = ("compactness", "balance", "trip_length")
+    before = {n: get("metric", n)().evaluate(small_city, ev).value for n in names}
+    assert all(v > 0 for v in before.values())
+    # putting homes where the jobs are makes the city more mixed and trips shorter
+    zs = sorted((z for z in small_city.zones.values() if z.kind != "external"), key=lambda z: z.jobs)
+    src, dst = zs[0], zs[-1]
+    if src.population > 20:
+        MovePeople(src=src.id, dst=dst.id, amount=src.population * 0.5, what="population").apply(small_city)
+        after = get("metric", "balance")().evaluate(small_city, ev).value
+        assert after != before["balance"]
