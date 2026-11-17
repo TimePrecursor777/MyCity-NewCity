@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QDockWidget, QWidget, 
 from ..core.changes import Roadworks, AddRoad, SetLanes, SetSpeed, RemoveRoad, MovePeople
 from ..core.city import City
 from ..core.registry import available, get, load_plugins
+from ..optimise.annealing import BOLD_MOVES
 from ..optimise.objective import Objective, DEFAULT_WEIGHTS
 from ..sim.clock import DaySimulation
 from ..sim.model import Evaluator
@@ -284,6 +285,11 @@ class MainWindow(QMainWindow):
         self.o_seed = QSpinBox(); self.o_seed.setRange(0, 9999); self.o_seed.setValue(1)
         form.addRow("Attempts", self.o_iter); form.addRow("Budget", self.o_budget); form.addRow("Random seed", self.o_seed)
         settings.addLayout(form)
+        self.o_bold = QCheckBox("Bold moves: new arterial roads and big suburb relocations")
+        self.o_bold.setToolTip("Also tries new 1-4 km arterial roads (never across rivers or lakes) and moves 25-50% "
+                               "of a zone's homes or jobs elsewhere. Gives a plan closer to rebuilding the city, "
+                               "but takes longer and costs more.")
+        settings.addWidget(self.o_bold)
         self.weights = QTableWidget(0, 2)
         self.weights.setHorizontalHeaderLabels(["What matters", "Weight"])
         self.weights.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
@@ -523,7 +529,8 @@ class MainWindow(QMainWindow):
             if w:
                 weights[self.weights.item(r, 0).data(Qt.UserRole)] = w
         obj = Objective(weights=weights, budget_nzd=self.o_budget.value() * 1e6)
-        opt = get("optimiser", "annealing")(iterations=self.o_iter.value(), seed=self.o_seed.value())
+        opt = get("optimiser", "annealing")(iterations=self.o_iter.value(), seed=self.o_seed.value(),
+                                            moves=BOLD_MOVES if self.o_bold.isChecked() else None)
         self.optimiser = opt
         city = self.city
         # a looser equilibrium gap while searching; the final plan is re-checked at full accuracy
