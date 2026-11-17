@@ -44,3 +44,35 @@ def test_rebuild_metrics_respond_to_moving_people(small_city):
         MovePeople(src=src.id, dst=dst.id, amount=src.population * 0.5, what="population").apply(small_city)
         after = get("metric", "balance")().evaluate(small_city, ev).value
         assert after != before["balance"]
+
+
+def test_parallel_and_resume(small_city, tmp_path):
+    """Parallel attempts end no worse than the start; a checkpoint resumes to the same finish."""
+    import copy
+    ck = str(tmp_path / "ck.pkl")
+    c1 = copy.deepcopy(small_city)
+    r1 = Annealing(iterations=8, seed=3, workers=2, checkpoint=ck, checkpoint_every=2).run(
+        c1, Objective(), Evaluator.for_city(c1, 1e-2))
+    assert r1.best.total <= 1e-9 and r1.iterations == 8
+    # resuming a finished run does no more work and reproduces the same plan
+    c2 = copy.deepcopy(small_city)
+    r2 = Annealing(iterations=8, seed=3, workers=2, checkpoint=ck, resume=True).run(
+        c2, Objective(), Evaluator.for_city(c2, 1e-2))
+    assert [s.description for s in r2.kept] == [s.description for s in r1.kept]
+    assert abs(r2.best.total - r1.best.total) < 1e-6
+
+
+def test_resume_midway_matches_uninterrupted(small_city, tmp_path):
+    import copy
+    ck = str(tmp_path / "ck.pkl")
+    full = copy.deepcopy(small_city)
+    r_full = Annealing(iterations=10, seed=5).run(full, Objective(), Evaluator.for_city(full, 1e-2))
+    c1 = copy.deepcopy(small_city)
+    opt = Annealing(iterations=10, seed=5, checkpoint=ck, checkpoint_every=2)
+    opt.run(c1, Objective(), Evaluator.for_city(c1, 1e-2),
+            progress=lambda i, n, c, b: setattr(opt, "stop_requested", i >= 4))
+    c2 = copy.deepcopy(small_city)
+    r2 = Annealing(iterations=10, seed=5, checkpoint=ck, resume=True).run(
+        c2, Objective(), Evaluator.for_city(c2, 1e-2))
+    assert [s.description for s in r2.kept] == [s.description for s in r_full.kept]
+    assert abs(r2.best.total - r_full.best.total) < 1e-6

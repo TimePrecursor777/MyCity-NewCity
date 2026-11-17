@@ -71,3 +71,8 @@ a later change also touches, cannot be tested alone and are labelled as such.
 - **The result depends on the weights.** A plan that minimises driving time
   looks very different from one that minimises crash risk. That is a value
   judgement for people to make.
+
+## Running faster, and surviving a crash
+
+- `--workers N` scores N candidate changes at the same time (one process each, so use the CPU count). Each round proposes N changes from the current city and keeps the best one that the annealing rule accepts. Results depend on N (rounds are not the same as one-at-a-time steps) but not on timing, so a given seed and N always give the same plan.
+- `--checkpoint FILE` saves the search every 10 attempts. If the job dies, run the same command again with `--resume` and it carries on from the last save (same city, seed and attempt count required).

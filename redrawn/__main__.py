@@ -44,6 +44,9 @@ def main(argv=None):
     s.add_argument("--weights", help='JSON, e.g. {"vehicle_hours":1,"road_safety":2}')
     s.add_argument("--rebuild", action="store_true", help="score a compact, mixed city with short trips (implies --bold)")
     s.add_argument("--bold", action="store_true", help="also try new arterial roads and large suburb relocations")
+    s.add_argument("--workers", type=int, default=1, help="score this many changes at once (up to the CPU count)")
+    s.add_argument("--checkpoint", help="save progress here every 10 attempts so a crash loses little")
+    s.add_argument("--resume", action="store_true", help="carry on from --checkpoint if it exists")
     s.add_argument("--out")
     s = sub.add_parser("day"); s.add_argument("city"); s.add_argument("--roadworks", nargs="*", default=[])
     s = sub.add_parser("hamilton"); s.add_argument("step", choices=["build", "benchmark", "calibrate"])
@@ -81,7 +84,8 @@ def main(argv=None):
         a.bold = a.bold or a.rebuild
         w = json.loads(a.weights) if a.weights else dict(REBUILD_WEIGHTS if a.rebuild else DEFAULT_WEIGHTS)
         obj = Objective(weights=w, budget_nzd=a.budget * 1e6)
-        opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed, moves=BOLD_MOVES if a.bold else None)
+        opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed, moves=BOLD_MOVES if a.bold else None,
+                                                    workers=a.workers, checkpoint=a.checkpoint, resume=a.resume)
 
         def prog(i, n, cur, best):
             if i % 10 == 0 or i == n:
