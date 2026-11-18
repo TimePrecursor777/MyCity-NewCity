@@ -51,6 +51,7 @@ class OptimiseResult:
     iterations: int = 0
     seconds: float = 0.0
     trace: list[tuple[int, float, float]] = field(default_factory=list)  # (iter, current, best)
+    verified: Score | None = None      # final plan re-scored at full accuracy, if a verify evaluator was given
 
 
 @register("optimiser", "annealing")
@@ -67,7 +68,8 @@ class Annealing:
         self.moves = {n: get("move", n)() for n in self.move_weights}
         self.stop_requested = False
 
-    def run(self, city: City, objective: Objective, ev: Evaluator, progress=None) -> OptimiseResult:
+    def run(self, city: City, objective: Objective, ev: Evaluator, progress=None,
+            verify_ev: Evaluator | None = None) -> OptimiseResult:
         """Optimises `city` in place and returns the log.
 
         With `workers` > 1, each round proposes that many changes from the current
@@ -75,6 +77,9 @@ class Annealing:
         the ones the annealing rule accepts is kept. With a `checkpoint` path the
         search state is saved every `checkpoint_every` attempts, and `resume`
         carries on from it (the same starting city must be passed).
+
+        Search with a loose `ev` for speed; pass a tight `verify_ev` and the final
+        plan is re-scored against a baseline measured the same tight way.
         """
         rng = np.random.default_rng(self.seed)
         names = list(self.moves)
@@ -160,8 +165,23 @@ class Annealing:
         kept = applied[:best_len]
         if self.prune:
             kept = self._prune(city, objective, ev, kept, progress)
-        best = objective.score(city, ev, cost_nzd=sum(s.cost_nzd for s in kept))
-        return OptimiseResult(base, best, kept, log, it, done_s + time.time() - t0, trace)
+        cost = sum(s.cost_nzd for s in kept)
+        best = objective.score(city, ev, cost_nzd=cost)
+        verified = self._verify(city, objective, verify_ev, kept, cost) if verify_ev else None
+        return OptimiseResult(base, best, kept, log, it, done_s + time.time() - t0, trace, verified)
+
+    @staticmethod
+    def _verify(city, objective, ev, kept, cost):
+        """Score the final plan at full accuracy, against a baseline measured the same way."""
+        import copy
+        for s in reversed(kept):
+            s.change.revert(city)
+        tight = copy.copy(objective)
+        tight.baseline = {}
+        tight.set_baseline(city, ev)
+        for s in kept:
+            s.change.apply(city)
+        return tight.score(city, ev, cost_nzd=cost)
 
     @staticmethod
     def _try(city, objective, ev, ch, spent):
@@ -205,6 +225,8 @@ class Annealing:
 
         cost = lambda ks: sum(s.cost_nzd for s in ks)
         cur = objective.score(city, ev, cost_nzd=cost(kept))
+        if self.workers > 1 and len(kept) > 1:
+            return self._prune_parallel(city, objective, ev, kept, cur, touched)
         k = len(kept) - 1
         while k >= 0:
             s = kept[k]
@@ -227,7 +249,7 @@ class Annealing:
         return kept
 
 
-def _worker(conn, city, objective, ev):
+def _worker(conn, city, objective, ev, steps):
     """Child process: holds its own copy of the city and scores trial changes on request."""
     try:
         while True:
@@ -236,8 +258,19 @@ def _worker(conn, city, objective, ev):
                 return
             op, ch, spent = msg
             try:
-                conn.send(("ok", Annealing._try(city, objective, ev, ch, spent) if op == "try"
-                           else ch.apply(city)))
+                if op == "try":
+                    out = Annealing._try(city, objective, ev, ch, spent)
+                elif op == "apply":
+                    out = ch.apply(city)
+                elif op == "without":         # ch is an index into steps: score the plan without it
+                    steps[ch].change.revert(city)
+                    try:
+                        out = objective.score(city, ev, cost_nzd=spent)
+                    finally:
+                        steps[ch].change.apply(city)
+                else:                         # "drop"
+                    out = steps[ch].change.revert(city)
+                conn.send(("ok", out))
             except Exception:
                 import traceback
                 conn.send(("err", traceback.format_exc()))
@@ -248,12 +281,12 @@ def _worker(conn, city, objective, ev):
 class _Pool:
     """Worker processes (forked, so each starts with the current city) that score trials in parallel."""
 
-    def __init__(self, n, city, objective, ev):
+    def __init__(self, n, city, objective, ev, steps=None):
         ctx = mp.get_context("fork")
         self.conns, self.procs = [], []
         for _ in range(n):
             a, b = ctx.Pipe()
-            pr = ctx.Process(target=_worker, args=(b, city, objective, ev), daemon=True)
+            pr = ctx.Process(target=_worker, args=(b, city, objective, ev, steps), daemon=True)
             pr.start()
             self.conns.append(a)
             self.procs.append(pr)
@@ -275,6 +308,17 @@ class _Pool:
         for conn in self.conns:
             self._get(conn)
 
+    def without_all(self, jobs):
+        for conn, (i, cost) in zip(self.conns, jobs):
+            conn.send(("without", i, cost))
+        return [self._get(conn) for conn, _ in zip(self.conns, jobs)]
+
+    def drop_all(self, i):
+        for conn in self.conns:
+            conn.send(("drop", i, 0.0))
+        for conn in self.conns:
+            self._get(conn)
+
     def close(self):
         for conn in self.conns:
             try:
@@ -285,6 +329,63 @@ class _Pool:
             pr.join(timeout=5)
             if pr.is_alive():
                 pr.terminate()
+
+
+def _prune_parallel_impl(self, city, objective, ev, kept, cur, touched):
+    """Prune with several removal tests running at once.
+
+    Tests are batched from the last change backwards; a batch only holds changes that
+    touch different roads and zones. If any test says "better without it", the best of
+    those is dropped and the rest of the batch is retested against the new plan.
+    """
+    steps = list(kept)
+    alive = list(range(len(steps)))
+    pending = list(reversed(alive))
+    cost_of = lambda ids: sum(steps[i].cost_nzd for i in ids)
+    pool = _Pool(self.workers, city, objective, ev, steps)
+    try:
+        while pending:
+            now = [steps[i] for i in alive]
+            batch: list[int] = []
+            held: list[int] = []
+            while pending and len(batch) < self.workers:
+                i = pending.pop(0)
+                s, pos = steps[i], alive.index(i)
+                blockers = [x for x in now[pos + 1:] if not (s.change.commutes and x.change.commutes)]
+                later = set().union(*[touched(x) for x in blockers]) if blockers else set()
+                if touched(s) & later:
+                    s.reason += " (Depends on a later change; not tested alone.)"
+                    continue
+                mine = touched(s)
+                if any(mine & touched(steps[j]) and not (s.change.commutes and steps[j].change.commutes)
+                       for j in batch):
+                    held.append(i)               # shares a road/zone with a change already in the batch
+                    break
+                batch.append(i)
+            pending = held + pending
+            if not batch:
+                continue
+            total = cost_of(alive)
+            outs = pool.without_all([(i, total - steps[i].cost_nzd) for i in batch])
+            drops = [(sc.total, i, sc) for i, sc in zip(batch, outs) if sc.total <= cur.total]
+            if drops:
+                _, i, sc = min(drops, key=lambda d: d[0])
+                steps[i].change.revert(city)
+                pool.drop_all(i)
+                alive.remove(i)
+                cur = sc
+                pending = [j for j in batch if j != i] + pending      # retest the rest vs the new plan
+            else:
+                for i, sc in zip(batch, outs):
+                    steps[i].marginal = sc.total - cur.total
+                    steps[i].reason = (f"Without this change the score would be {steps[i].marginal:.3f} worse. "
+                                       + steps[i].reason)
+    finally:
+        pool.close()
+    return [steps[i] for i in alive]
+
+
+Annealing._prune_parallel = _prune_parallel_impl
 
 
 def _diff(a: Score, b: Score) -> dict[str, float]:

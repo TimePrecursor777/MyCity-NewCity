@@ -76,3 +76,5 @@ a later change also touches, cannot be tested alone and are labelled as such.
 
 - `--workers N` scores N candidate changes at the same time (one process each, so use the CPU count). Each round proposes N changes from the current city and keeps the best one that the annealing rule accepts. Results depend on N (rounds are not the same as one-at-a-time steps) but not on timing, so a given seed and N always give the same plan.
 - `--checkpoint FILE` saves the search every 10 attempts. If the job dies, run the same command again with `--resume` and it carries on from the last save (same city, seed and attempt count required).
+- The prune step also uses `--workers`: removal tests run in batches of changes that touch different roads and zones. If a test says "better without it", the best such change is dropped and the rest of the batch is retested.
+- `--gap 1e-2` searches with looser traffic accuracy (about 2x faster). The final plan is then re-scored at full accuracy against a baseline measured the same way, and the output warns if it is no longer an improvement.

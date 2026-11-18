@@ -76,3 +76,14 @@ def test_resume_midway_matches_uninterrupted(small_city, tmp_path):
         c2, Objective(), Evaluator.for_city(c2, 1e-2))
     assert [s.description for s in r2.kept] == [s.description for s in r_full.kept]
     assert abs(r2.best.total - r_full.best.total) < 1e-6
+
+
+def test_parallel_prune_and_verify(small_city):
+    ev = Evaluator(sim_kw={"gap_tol": 1e-2})
+    obj = Objective()
+    res = Annealing(iterations=16, seed=3, workers=3).run(
+        small_city, obj, ev, verify_ev=Evaluator(sim_kw={"gap_tol": 1e-3}))
+    again = obj.score(small_city, ev, cost_nzd=sum(s.cost_nzd for s in res.kept))
+    assert abs(again.total - res.best.total) < 1e-9          # city matches the reported plan
+    assert res.best.total <= 1e-9 and res.verified is not None
+    assert abs(res.verified.total - res.best.total) < 0.5     # loose and tight agree roughly

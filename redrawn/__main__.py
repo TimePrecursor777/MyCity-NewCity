@@ -47,6 +47,9 @@ def main(argv=None):
     s.add_argument("--workers", type=int, default=1, help="score this many changes at once (up to the CPU count)")
     s.add_argument("--checkpoint", help="save progress here every 10 attempts so a crash loses little")
     s.add_argument("--resume", action="store_true", help="carry on from --checkpoint if it exists")
+    s.add_argument("--gap", type=float, default=1e-3,
+                   help="traffic accuracy while searching (looser = faster; 1e-2 is ~2x faster). "
+                        "The final plan is always re-checked at full accuracy when this is above 1e-3")
     s.add_argument("--out")
     s = sub.add_parser("day"); s.add_argument("city"); s.add_argument("--roadworks", nargs="*", default=[])
     s = sub.add_parser("hamilton"); s.add_argument("step", choices=["build", "benchmark", "calibrate"])
@@ -90,8 +93,12 @@ def main(argv=None):
         def prog(i, n, cur, best):
             if i % 10 == 0 or i == n:
                 print(f"  attempt {i}/{n}  current {cur:8.3f}  best {best:8.3f}", flush=True)
-        res = opt.run(city, obj, Evaluator.for_city(city, 1e-3), progress=prog)
-        final = obj.score(city, Evaluator.for_city(city), cost_nzd=sum(s.cost_nzd for s in res.kept))
+        res = opt.run(city, obj, Evaluator.for_city(city, a.gap), progress=prog,
+                      verify_ev=Evaluator.for_city(city) if a.gap > 1e-3 else None)
+        final = res.verified or res.best
+        if res.verified:
+            print(f"\nSearch score {res.best.total:.3f}; re-checked at full accuracy: {res.verified.total:.3f}"
+                  + ("  ** WARNING: not an improvement at full accuracy **" if res.verified.total >= 0 else ""))
         print(f"\nScore {final.total:.3f} (start 0.000), {len(res.kept)} changes, "
               f"${sum(s.cost_nzd for s in res.kept)/1e6:,.1f}M, {res.seconds/60:.1f} min")
         for n, v in final.pct_change.items():
