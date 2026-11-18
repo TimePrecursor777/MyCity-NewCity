@@ -26,6 +26,8 @@ ROAD_CLASSES: dict[str, dict] = {
     "connector": {"cap_per_lane": 99999, "speed_kph": 30, "lanes": 1},  # zone centroid link
 }
 
+CLASS_RANK = {"motorway": 5, "trunk": 4, "arterial": 3, "collector": 2, "local": 1}
+
 WALK_SPEED_MS = 1.33  # 4.8 km/h
 
 
@@ -37,6 +39,9 @@ class Node:
     kind: str = "junction"  # junction | centroid
     control: str = ""       # "" | signal | roundabout | stop ...
     delay_s: float = 0.0    # average delay for traffic entering this junction (signals etc.)
+    group: int = -1         # junctions of one roundabout or intersection: delay charged once, on entry
+    give_way_s: float = 0.0  # uncontrolled junction: delay for approaches below the highest road class
+                             # there (equal-class approaches pay half), set by calibration
 
 
 @dataclass
@@ -50,6 +55,7 @@ class Road:
     speed_kph: float = 50.0
     oneway: bool = False
     name: str = ""
+    ref: str = ""                 # other name, e.g. "State Highway 23" for Massey Street
     drive: bool = True
     walk: bool = True
     protected: bool = False      # optimisers may not change it
@@ -198,12 +204,25 @@ class Network:
         xy = np.array(xy, float).reshape(-1, 2)
         node_ids = np.concatenate([ids, np.array([-1 - k for k in range(len(sink))], np.int64)])
         T, H, L, F, C, R, W, D = [], [], [], [], [], [], [], []
+        top: dict[int, int] = {}     # junction -> highest road class meeting there (give-way junctions only)
+        for r in self.roads.values():
+            rk = CLASS_RANK.get(r.kind, 0)
+            if r.drive and r.lanes > 0 and rk:
+                for e in (r.u, r.v):
+                    if self.nodes[e].give_way_s > 0:
+                        top[e] = max(top.get(e, 0), rk)
         for _, r in sorted(self.roads.items()):   # id order: reproducible results
             dirs = [(r.u, r.v)] if r.oneway else [(r.u, r.v), (r.v, r.u)]
             for a, b in dirs:
                 T.append(index[a]); H.append(sink.get(b, index[b])); L.append(r.length_m)
                 drive = r.drive and r.lanes > 0 and r.speed_kph > 0
-                F.append(r.free_flow_s + self.nodes[b].delay_s if drive else np.inf)
+                na, nb = self.nodes[a], self.nodes[b]
+                same = nb.group >= 0 and na.group == nb.group     # moving within one junction
+                gw = 0.0
+                if nb.give_way_s > 0 and not same and nb.control == "" and b in top:
+                    rk = CLASS_RANK.get(r.kind, 0)
+                    gw = nb.give_way_s * (1.0 if rk < top[b] else 0.5)
+                F.append(r.free_flow_s + (0.0 if same else nb.delay_s) + gw if drive else np.inf)
                 C.append(r.capacity_vph if drive else 1.0)
                 R.append(r.id); W.append(r.walk); D.append(drive)
         return CompiledNetwork(node_ids, index, xy, np.array(T, np.int64), np.array(H, np.int64),

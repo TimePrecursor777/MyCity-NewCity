@@ -26,6 +26,10 @@ def _build(a):
         H.build_zone_table(H.RAW, z)
     if not (H.OUT / "zones_sa1_2023.csv").exists() or a.bd_zip:
         H.build_sa1_table(H.RAW)
+    try:
+        H.download_census()
+    except OSError as e:
+        print(f"Census commuter tables not downloaded ({e}); using the gravity model only.")
     city = H.build(zones="sa1")
     city.save(RAW_CITY)
     print(f"Built {city.name}: {city.totals()} -> {RAW_CITY}")
@@ -38,7 +42,7 @@ def _benchmark(a):
     path = Path(a.city) if a.city else (BASELINE if BASELINE.exists() else RAW_CITY)
     city = City.load(path)
     ev = _evaluator_for(city)
-    rep = run_benchmark(city, ev.run(city), H.load_counts(), H.load_travel_times())
+    rep = run_benchmark(city, ev.run(city), H.load_all_counts(city.network), H.load_travel_times())
     out = H.OUT / "benchmark" / path.name.replace(".city.json.gz", "")
     rep.write(out)
     print(rep.markdown())
@@ -54,7 +58,7 @@ def _evaluator_for(city: City, gap=1e-4):
 def _calibrate(a):
     from ..validate.calibrate import calibrate, apply_params
     base = City.load(a.city or RAW_CITY)
-    res = calibrate(base, H.load_counts(), H.load_travel_times(), max_evals=a.evals)
+    res = calibrate(base, H.load_all_counts(base.network), H.load_travel_times(), max_evals=a.evals)
     city, _ = apply_params(base, res.params)
     city.name = "Hamilton 2023 (calibrated baseline)"
     city.save(BASELINE)
