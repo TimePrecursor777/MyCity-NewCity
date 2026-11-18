@@ -450,6 +450,8 @@ def build(raw: str | Path = RAW, zones: str = "sa1", buffer_m: float = 2500, gat
     for z in zs:
         city.zones[z.id] = z
     city.meta["zones"] = zones
+    if zones == "sa1":
+        add_job_capacity(city, raw)
     city.connect_zones(max_connectors=3 if zones == "sa1" else 6)
     city.meta["signals_marked"] = mark_signals(city, load_signals(raw))
     if osm is not None:
@@ -637,6 +639,56 @@ def build_sa1_table(raw: Path = RAW, sa2_table: Path = OUT / "zones_2023.csv",
         w = csv.DictWriter(fh, fieldnames=["code", "sa2_code", "sa2_name", "x", "y", "area_km2", "population", "jobs"])
         w.writeheader(); w.writerows(sorted(rows, key=lambda r: r["code"]))
     return out
+
+
+# Assumed jobs per hectare a District Plan zone can hold at full build-out. These are planning
+# assumptions, not measurements: change them to test other densities. Land that matches none of
+# them (mostly residential) holds a few home and local jobs.
+JOB_CAPACITY_PER_HA = [
+    ("Central City", 300.0), ("Town Centre", 120.0), ("Major Facilities", 100.0), ("University", 100.0),
+    ("Business", 80.0), ("Knowledge", 80.0), ("Industrial", 40.0), ("Ruakura", 40.0),
+    ("Community Facilities", 40.0),
+]
+OTHER_JOBS_PER_HA = 5.0
+
+
+def _job_capacity_per_ha(desc: str) -> float:
+    for key, cap in JOB_CAPACITY_PER_HA:
+        if key.lower() in desc.lower():
+            return cap
+    return 0.0
+
+
+def add_job_capacity(city: City, raw: Path = RAW) -> int:
+    """Set `Zone.max_jobs` from District Plan zoning: hectares of each zone type times an assumed
+    jobs-per-hectare, plus a small allowance on other land. A zone is never capped below the jobs it
+    already has. Returns the number of zones set."""
+    from shapely.geometry import shape
+    from shapely.strtree import STRtree
+    zon = [(shape(f["geometry"]), _job_capacity_per_ha(f["properties"].get("Zone_Description") or ""))
+           for f in _features("zoning", raw) if f.get("geometry")]
+    zon = [(g.buffer(0) if not g.is_valid else g, c) for g, c in zon]
+    tree = STRtree([g for g, _ in zon])
+    by_code = {z.code: z for z in city.zones.values() if z.code}
+    n = 0
+    for f in _features("population_sa1", raw):
+        z = by_code.get(f["properties"]["SA12023_V1_00"])
+        if z is None:
+            continue
+        g = shape(f["geometry"])
+        g = g if g.is_valid else g.buffer(0)
+        matched, cap = 0.0, 0.0
+        for k in tree.query(g):
+            zg, c = zon[int(k)]
+            if c > 0:
+                a = g.intersection(zg).area
+                matched += a
+                cap += c * a / 1e4
+        cap += OTHER_JOBS_PER_HA * max(g.area - matched, 0.0) / 1e4
+        z.max_jobs = round(max(cap, z.jobs), 1)
+        n += 1
+    city.meta["job_capacity"] = {"per_ha": dict(JOB_CAPACITY_PER_HA), "other_per_ha": OTHER_JOBS_PER_HA}
+    return n
 
 
 def _job_weight(desc: str) -> float:

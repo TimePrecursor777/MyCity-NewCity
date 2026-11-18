@@ -193,6 +193,8 @@ class MovePeopleMove(Move):
         if what == "population":
             room = d.max_density_pph * d.area_m2 / 10_000 - d.population
             amt = min(amt, max(room, 0))
+        elif d.max_jobs is not None:
+            amt = min(amt, max(d.max_jobs - d.jobs, 0))
         if amt < 10:
             return None
         return MovePeople(src=s.id, dst=d.id, amount=round(amt), what=what)
