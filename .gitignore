@@ -7,3 +7,4 @@ data/cache/
 *.egg-info/
 data/raw/
 !data/hamilton/*.city.json.gz
+runs/
