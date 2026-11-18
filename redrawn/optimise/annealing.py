@@ -282,6 +282,9 @@ class _Pool:
     """Worker processes (forked, so each starts with the current city) that score trials in parallel."""
 
     def __init__(self, n, city, objective, ev, steps=None):
+        if "fork" not in mp.get_all_start_methods():
+            raise RuntimeError("--workers needs Linux or macOS process forking. On Windows, run inside "
+                               "WSL2 (Ubuntu), or use --workers 1.")
         ctx = mp.get_context("fork")
         self.conns, self.procs = [], []
         for _ in range(n):
