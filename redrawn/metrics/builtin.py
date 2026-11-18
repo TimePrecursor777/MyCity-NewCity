@@ -126,6 +126,64 @@ class Sprawl(Metric):
                             per_zone={z.id: float(di) for z, di in zip(zs, d)})
 
 
+@register("metric", "trip_length")
+class TripLength(Metric):
+    """Average length of a peak-hour car trip: shorter when homes, jobs and services are close together."""
+    label, unit, better = "Average car trip length", "km", "lower"
+
+    def evaluate(self, city, ev):
+        run = ev.run(city)
+        a = run.assignment
+        trips = float(run.demand.od.sum())
+        v = a.vehicle_km / max(trips, 1.0)
+        return MetricResult("trip_length", v, self.unit, self.better,
+                            f"The average peak-hour car trip is {v:.1f} km ({trips:,.0f} trips). "
+                            f"Shorter trips mean homes, jobs and services are closer together.")
+
+
+@register("metric", "compactness")
+class Compactness(Metric):
+    """Density the average resident lives in (people per hectare): higher means a more compact city."""
+    label, unit, better, needs_model = "Density where people live", "people/ha", "higher", False
+
+    def evaluate(self, city, ev):
+        zs = [z for z in city.zones.values() if z.kind != "external" and z.population > 0]
+        pop = np.array([z.population for z in zs])
+        dens = np.array([z.population / max(z.area_m2 / 10_000, 1e-9) for z in zs])
+        v = float(np.dot(pop, dens) / max(pop.sum(), 1))
+        return MetricResult("compactness", v, self.unit, self.better,
+                            f"The average resident lives at {v:.0f} people per hectare. Higher density means "
+                            f"less land used and more things within walking distance.",
+                            per_zone={z.id: float(d) for z, d in zip(zs, dens)})
+
+
+@register("metric", "balance")
+class JobsHousingBalance(Metric):
+    """How well jobs and homes are mixed within a short distance of each zone (lower mismatch is better)."""
+    label, unit, better, needs_model = "Jobs-and-homes mismatch (2 km)", "%", "lower", False
+
+    def __init__(self, radius_m: float = 2000.0):
+        self.radius = radius_m
+
+    def evaluate(self, city, ev):
+        zs = [z for z in city.zones.values() if z.kind != "external"]
+        xy = np.array([[z.x, z.y] for z in zs])
+        jobs = np.array([z.jobs for z in zs], float); pop = np.array([z.population for z in zs], float)
+        d = np.hypot(xy[:, None, 0] - xy[None, :, 0], xy[:, None, 1] - xy[None, :, 1])
+        near = d <= self.radius
+        J, P = near @ jobs, near @ pop
+        ratio = jobs.sum() / max(pop.sum(), 1)        # the city-wide jobs per resident
+        share = P / max(P.sum(), 1)
+        # mismatch: how far the local jobs-per-resident is from the city-wide value, weighted by residents
+        mism = np.abs(J - ratio * P) / np.maximum(J + ratio * P, 1.0)
+        v = float(np.dot(mism, pop) / max(pop.sum(), 1) * 100)
+        return MetricResult("balance", v, self.unit, self.better,
+                            f"Within {self.radius/1000:.0f} km of the average resident, jobs and homes are "
+                            f"{v:.0f}% out of balance with the city as a whole. Lower means more mixed "
+                            f"neighbourhoods and shorter trips.",
+                            per_zone={z.id: float(m) for z, m in zip(zs, mism)})
+
+
 @register("metric", "overcrowding")
 class Overcrowding(Metric):
     """Penalty for zones above their planned maximum density (a soft constraint)."""

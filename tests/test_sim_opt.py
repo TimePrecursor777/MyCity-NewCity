@@ -27,3 +27,63 @@ def test_annealing_never_ends_worse_and_score_matches(small_city):
     assert abs(again.total - res.best.total) < 1e-9
     for s in res.kept:
         assert s.reason
+
+
+def test_rebuild_metrics_respond_to_moving_people(small_city):
+    from redrawn.core.changes import MovePeople
+    from redrawn.core.registry import get
+    from redrawn.sim.model import Evaluator
+    ev = Evaluator.for_city(small_city, 1e-2)
+    names = ("compactness", "balance", "trip_length")
+    before = {n: get("metric", n)().evaluate(small_city, ev).value for n in names}
+    assert all(v > 0 for v in before.values())
+    # putting homes where the jobs are makes the city more mixed and trips shorter
+    zs = sorted((z for z in small_city.zones.values() if z.kind != "external"), key=lambda z: z.jobs)
+    src, dst = zs[0], zs[-1]
+    if src.population > 20:
+        MovePeople(src=src.id, dst=dst.id, amount=src.population * 0.5, what="population").apply(small_city)
+        after = get("metric", "balance")().evaluate(small_city, ev).value
+        assert after != before["balance"]
+
+
+def test_parallel_and_resume(small_city, tmp_path):
+    """Parallel attempts end no worse than the start; a checkpoint resumes to the same finish."""
+    import copy
+    ck = str(tmp_path / "ck.pkl")
+    c1 = copy.deepcopy(small_city)
+    r1 = Annealing(iterations=8, seed=3, workers=2, checkpoint=ck, checkpoint_every=2).run(
+        c1, Objective(), Evaluator.for_city(c1, 1e-2))
+    assert r1.best.total <= 1e-9 and r1.iterations == 8
+    # resuming a finished run does no more work and reproduces the same plan
+    c2 = copy.deepcopy(small_city)
+    r2 = Annealing(iterations=8, seed=3, workers=2, checkpoint=ck, resume=True).run(
+        c2, Objective(), Evaluator.for_city(c2, 1e-2))
+    assert [s.description for s in r2.kept] == [s.description for s in r1.kept]
+    assert abs(r2.best.total - r1.best.total) < 1e-6
+
+
+def test_resume_midway_matches_uninterrupted(small_city, tmp_path):
+    import copy
+    ck = str(tmp_path / "ck.pkl")
+    full = copy.deepcopy(small_city)
+    r_full = Annealing(iterations=10, seed=5).run(full, Objective(), Evaluator.for_city(full, 1e-2))
+    c1 = copy.deepcopy(small_city)
+    opt = Annealing(iterations=10, seed=5, checkpoint=ck, checkpoint_every=2)
+    opt.run(c1, Objective(), Evaluator.for_city(c1, 1e-2),
+            progress=lambda i, n, c, b: setattr(opt, "stop_requested", i >= 4))
+    c2 = copy.deepcopy(small_city)
+    r2 = Annealing(iterations=10, seed=5, checkpoint=ck, resume=True).run(
+        c2, Objective(), Evaluator.for_city(c2, 1e-2))
+    assert [s.description for s in r2.kept] == [s.description for s in r_full.kept]
+    assert abs(r2.best.total - r_full.best.total) < 1e-6
+
+
+def test_parallel_prune_and_verify(small_city):
+    ev = Evaluator(sim_kw={"gap_tol": 1e-2})
+    obj = Objective()
+    res = Annealing(iterations=16, seed=3, workers=3).run(
+        small_city, obj, ev, verify_ev=Evaluator(sim_kw={"gap_tol": 1e-3}))
+    again = obj.score(small_city, ev, cost_nzd=sum(s.cost_nzd for s in res.kept))
+    assert abs(again.total - res.best.total) < 1e-9          # city matches the reported plan
+    assert res.best.total <= 1e-9 and res.verified is not None
+    assert abs(res.verified.total - res.best.total) < 0.5     # loose and tight agree roughly

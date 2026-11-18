@@ -22,6 +22,20 @@ DEFAULT_WEIGHTS = {
     "road_safety": 1.0,
 }
 
+# For "rebuild the city" runs: favour a compact, mixed city with short trips over small traffic gains.
+REBUILD_WEIGHTS = {
+    "vehicle_hours": 0.5,
+    "trip_length": 1.0,
+    "job_access_car": 0.5,
+    "job_access_walk": 1.0,
+    "compactness": 0.5,
+    "balance": 0.8,
+    "network_cost": 0.3,
+    "sprawl": 0.3,
+    "overcrowding": 5.0,
+    "road_safety": 0.8,
+}
+
 
 @dataclass
 class Score:

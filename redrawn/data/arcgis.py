@@ -26,6 +26,7 @@ HAMILTON_LAYERS = {
     "traffic_signals": f"{HCC}/Traffic_Signal_Site_Location/FeatureServer/0",
     "zoning": f"{HCC}/DistrictPlan_Zoning/FeatureServer/0",
     "city_boundary": f"{HCC}/CityBoundary/FeatureServer/0",
+    "rivers": f"{HCC}/Rivers_and_Lakes/FeatureServer/0",
 }
 
 
