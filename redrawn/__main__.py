@@ -52,7 +52,7 @@ def main(argv=None):
                         "The final plan is always re-checked at full accuracy when this is above 1e-3")
     s.add_argument("--out")
     s = sub.add_parser("day"); s.add_argument("city"); s.add_argument("--roadworks", nargs="*", default=[])
-    s = sub.add_parser("hamilton"); s.add_argument("step", choices=["build", "benchmark", "calibrate"])
+    s = sub.add_parser("hamilton"); s.add_argument("step", choices=["build", "benchmark", "calibrate", "capacity"])
     s.add_argument("city", nargs="?"); s.add_argument("--evals", type=int, default=80)
     s.add_argument("--bd-zip", help="Stats NZ business demography zip (downloaded if missing)")
     s.add_argument("--refresh", action="store_true", help="re-download council data")

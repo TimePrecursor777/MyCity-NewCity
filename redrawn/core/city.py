@@ -30,6 +30,7 @@ class Zone:
     centroid_node: int | None = None
     protected: bool = False
     max_density_pph: float = 250.0   # people per hectare, planning cap
+    max_jobs: float | None = None     # job capacity (floor space / zoning); None = unlimited
     source: str = "estimate"          # where the numbers came from
     kind: str = "internal"            # internal | external (a gateway where roads leave the model)
     ext_in: float = 0.0               # external zones: vehicles entering per peak hour

@@ -197,6 +197,19 @@ class Overcrowding(Metric):
                             "Every zone is within its maximum planned density.", per_zone=over)
 
 
+@register("metric", "jobs_over_capacity")
+class JobsOverCapacity(Metric):
+    """Jobs placed in zones beyond what their zoning can hold (a soft constraint; moves also respect it)."""
+    label, unit, better, needs_model = "Jobs above zone capacity", "jobs", "lower", False
+
+    def evaluate(self, city, ev):
+        over = {z.id: max(0.0, z.jobs - z.max_jobs) for z in city.zones.values() if z.max_jobs is not None}
+        v = sum(over.values())
+        return MetricResult("jobs_over_capacity", v, self.unit, self.better,
+                            f"{v:,.0f} jobs are planned beyond what their zones can hold." if v else
+                            "Every zone is within its job capacity.", per_zone=over)
+
+
 @register("metric", "resilience")
 class Resilience(Metric):
     """How much worse the busiest roads' failure makes things (higher = more fragile)."""

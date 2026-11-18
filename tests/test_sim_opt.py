@@ -87,3 +87,22 @@ def test_parallel_prune_and_verify(small_city):
     assert abs(again.total - res.best.total) < 1e-9          # city matches the reported plan
     assert res.best.total <= 1e-9 and res.verified is not None
     assert abs(res.verified.total - res.best.total) < 0.5     # loose and tight agree roughly
+
+
+def test_job_capacity_limits_moves_and_metric(small_city):
+    import numpy as np
+    from redrawn.metrics.builtin import JobsOverCapacity
+    from redrawn.optimise.moves import MovePeopleMove
+    zs = [z for z in small_city.zones.values() if z.kind != "external"]
+    for z in zs:
+        z.jobs = max(z.jobs, 100.0)
+        z.max_jobs = z.jobs + 5.0
+    assert JobsOverCapacity().evaluate(small_city, None).value == 0
+    zs[0].jobs = zs[0].max_jobs + 50
+    assert JobsOverCapacity().evaluate(small_city, None).value == 50
+    zs[0].jobs = zs[0].max_jobs
+    mv = MovePeopleMove(jobs_prob=1.0)
+    rng = np.random.default_rng(0)
+    for _ in range(50):
+        ch = mv.propose(small_city, rng)
+        assert ch is None or small_city.zones[ch.dst].jobs + ch.amount <= small_city.zones[ch.dst].max_jobs

@@ -19,6 +19,7 @@ DEFAULT_WEIGHTS = {
     "network_cost": 0.4,
     "sprawl": 0.3,
     "overcrowding": 5.0,
+    "jobs_over_capacity": 5.0,
     "road_safety": 1.0,
 }
 
@@ -33,6 +34,7 @@ REBUILD_WEIGHTS = {
     "network_cost": 0.3,
     "sprawl": 0.3,
     "overcrowding": 5.0,
+    "jobs_over_capacity": 5.0,
     "road_safety": 0.8,
 }
 
@@ -82,4 +84,4 @@ class Objective:
 
 
 def _unit_scale(name: str) -> float:
-    return {"overcrowding": 1000.0}.get(name, 1.0)
+    return {"overcrowding": 1000.0, "jobs_over_capacity": 1000.0}.get(name, 1.0)

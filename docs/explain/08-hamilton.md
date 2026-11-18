@@ -118,3 +118,7 @@ detailed arterial model.
   their road type. Ohaupo Road now uses the NZTA SH3 count.
 - **Daily-to-peak conversion** uses one city-wide factor. Some roads peak
   harder than others.
+
+## Job capacity
+
+Each SA1 zone has `max_jobs`: the jobs its District Plan zoning could hold. It is hectares of each zone type times an **assumed** jobs per hectare (Central City 300, Town Centre 120, Major Facilities and University 100, Business and Knowledge 80, Industrial, Ruakura and Community Facilities 40, other land 5), never below the jobs a zone has today. Hamilton comes out with room for about 204,000 jobs against 106,600 today. These are planning assumptions, not measurements; edit `JOB_CAPACITY_PER_HA` in `redrawn/data/hamilton.py` and run `python -m redrawn hamilton capacity` to patch a saved city. The optimiser's job moves stop at the limit and the `jobs_over_capacity` metric (weight 5) penalises any excess. Building upward and its cost are still not modelled.

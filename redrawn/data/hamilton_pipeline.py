@@ -69,5 +69,17 @@ def _calibrate(a):
     return _benchmark(a)
 
 
+def _capacity(a):
+    """Add job capacity (from District Plan zoning) to a saved Hamilton city, in place."""
+    from ..core.city import City
+    path = Path(a.city) if a.city else BASELINE
+    city = City.load(path)
+    n = H.add_job_capacity(city)
+    city.save(path)
+    total = sum(z.max_jobs for z in city.zones.values() if z.max_jobs is not None)
+    print(f"Job capacity set on {n} zones of {path}: {total:,.0f} jobs of room for {city.totals()['jobs']:,.0f} today")
+    return 0
+
+
 def main(a):
-    return {"build": _build, "benchmark": _benchmark, "calibrate": _calibrate}[a.step](a)
+    return {"build": _build, "benchmark": _benchmark, "calibrate": _calibrate, "capacity": _capacity}[a.step](a)
