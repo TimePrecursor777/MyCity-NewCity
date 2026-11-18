@@ -9,7 +9,9 @@
 | `census/sa2_2025_points.csv` | A point inside every SA2 in New Zealand, to send commuters from outside Hamilton to the right gateway | Stats NZ Statistical Area 2 2025 boundaries, CC BY 4.0 |
 | `nzta/tms_waikato_weekday_2023_24.csv` | Average Tuesday–Thursday traffic per direction at Waikato state highway sites: daily total and 7–8am, 8–9am hours (May 2023, August 2023, March 2024) | NZTA "TMS historical traffic volumes – quarter-hourly: Feb 2022 to Jan 2025", CC BY 4.0 (attribution: NZ Transport Agency) |
 | `hamilton_2023_raw.city.json.gz` | The model city built from open data, before calibration | Built by `python -m redrawn hamilton build` |
-| `hamilton_2023_baseline.city.json.gz` | The calibrated baseline: "Hamilton today" | Built by `python -m redrawn hamilton calibrate` |
+| `hamilton_2023_baseline.city.json.gz` | The calibrated baseline: "Hamilton today". Census demand, Ohaupo gateway, river and lake barriers, no junction give-way delay (November 2026 version; the starting city for optimiser runs) | Built by `python -m redrawn hamilton build` then calibrated |
+| `calibration_census.json` | The fitted parameters stored in that baseline | |
+| `plan_rebuild_seed1.city.json.gz` | Result of `optimise --rebuild --workers 4 --seed 1 --iterations 100` on that baseline (15 changes, score -2.125) | |
 | `calibration.json` | Fitted parameters and every calibration evaluation | |
 | `benchmark/` | Comparison with traffic counts and travel times, site by site | |
 
