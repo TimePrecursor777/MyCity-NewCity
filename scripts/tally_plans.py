@@ -8,7 +8,11 @@ total moved, then how many seeds added a road, closed a road, or changed lanes o
 A change that appears in most seeds is a finding; one that appears once is likely noise.
 """
 import argparse
+import sys
 from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from redrawn.core.city import City
 
