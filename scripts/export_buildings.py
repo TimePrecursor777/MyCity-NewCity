@@ -7,7 +7,8 @@ Downloads all buildings around Hamilton from Overpass (one request, about 60 MB)
 the model's zones, saves them to data/hamilton/osm_buildings.json.gz (commit it), then writes
 web/city3d/buildings.json.
 --offline skips the download and reuses the saved extract.
-Buildings tagged `building:levels` or `height` use that; the rest are estimated (see estimate()).
+Heights: the `building:levels` or `height` tags first, then the LiDAR measurement from
+measure_heights.py if there is one, and only then a guess (see estimate()).
 Uses the same map centre as export_3d.py. Buildings (c) OpenStreetMap contributors, ODbL.
 """
 import argparse
@@ -37,6 +38,7 @@ SERVERS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://o
 QUERY = """[out:json][timeout:400][maxsize:536870912];
 (way["building"]({box});relation["building"]({box}););
 out tags geom;"""
+LIDAR = "data/hamilton/lidar_heights.json.gz"  # from measure_heights.py
 M_PER_STOREY = 3.2  # used only when a height or storey count is missing
 # building types taken to be single storey when nothing is recorded
 LOW = {"house", "detached", "residential", "semidetached_house", "bungalow", "garage", "garages", "shed",
@@ -141,19 +143,27 @@ def main():
         with open(a.raw, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z:
             z.write(json.dumps(raw, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
-    known, guessed, unreadable = [], [], 0
+    measurements = {}
+    if Path(LIDAR).exists():
+        with gzip.open(LIDAR, "rt", encoding="utf-8") as f:
+            measurements = json.load(f)["heights"]
+    known, measured, guessed, unreadable = [], [], [], 0
     for b in raw["buildings"]:
         tags = b["tags"]
         levels, height = number(tags.get("building:levels")), number(tags.get("height"))
         if not levels and not height and ("building:levels" in tags or "height" in tags):
             unreadable += 1
-        for ring in b["rings"]:
+        for n, ring in enumerate(b["rings"]):
             pts = list(zip(*to_map.transform([p[0] for p in ring], [p[1] for p in ring])))
             poly = Polygon(pts).simplify(0.5)
             if poly.is_empty or poly.area < 1:
                 continue
             local = [(x - x0, y - y0) for x, y in list(poly.exterior.coords)[:-1]]
             if not levels and not height:
+                median = measurements.get(f"{b['id']}#{n}", [0])[0]
+                if median >= 2:  # less than that: built or demolished since the survey, or an open structure
+                    measured.append([round(median * 10)] + deltas(local))
+                    continue
                 guessed.append([estimate(tags.get("building", "yes"), poly.area)] + deltas(local))
                 continue
             metres = height or levels * M_PER_STOREY
@@ -164,8 +174,8 @@ def main():
             known.append(item)
 
     Path(a.out).write_text(json.dumps({"fetched": raw["fetched"], "storey": M_PER_STOREY, "known": known,
-                                       "guessed": guessed}, separators=(",", ":")), encoding="utf-8", newline="\n")
-    print(f"{a.out}: {Path(a.out).stat().st_size / 1e6:.1f} MB, {len(known)} recorded and {len(guessed)} "
+                                       "measured": measured, "guessed": guessed}, separators=(",", ":")), encoding="utf-8", newline="\n")
+    print(f"{a.out}: {Path(a.out).stat().st_size / 1e6:.1f} MB, {len(known)} recorded, {len(measured)} measured and {len(guessed)} "
           f"estimated outlines ({unreadable} unreadable values)")
 
 
