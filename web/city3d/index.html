@@ -3,7 +3,7 @@
 <style>
 :root {
   --bg: #eef1f4; --panel: #ffffff; --fg: #16202b; --muted: #5a6775; --line: #d5dbe2; --accent: #0b6bcb;
-  --ground: #e3e8ed; --road-major: #6c7885; --road-minor: #bcc5cf;
+  --ground: #e3e8ed; --terrain-lo: #d7e4cc; --terrain-hi: #8fae7c; --road-major: #6c7885; --road-minor: #bcc5cf;
   --homes-lo: #b4d0f0; --homes-hi: #1b5fae; --jobs-lo: #f5d596; --jobs-hi: #c0560a;
   --gain: #1f9d5c; --loss: #d23c3c; --amber: #d9910a; --neutral: #c3ccd5;
   --font-ui: "Inter", system-ui, sans-serif; --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
@@ -11,7 +11,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0e141b; --panel: #151d26; --fg: #e6ecf2; --muted: #97a3b0; --line: #273340; --accent: #5aa9ff;
-    --ground: #121a22; --road-major: #8796a6; --road-minor: #34414f;
+    --ground: #121a22; --terrain-lo: #1b2b24; --terrain-hi: #46644b; --road-major: #8796a6; --road-minor: #34414f;
     --homes-lo: #34587f; --homes-hi: #86c0ff; --jobs-lo: #7a5a22; --jobs-hi: #ffb04d;
     --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
     color-scheme: dark;
@@ -19,7 +19,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #0e141b; --panel: #151d26; --fg: #e6ecf2; --muted: #97a3b0; --line: #273340; --accent: #5aa9ff;
-  --ground: #121a22; --road-major: #8796a6; --road-minor: #34414f;
+  --ground: #121a22; --terrain-lo: #1b2b24; --terrain-hi: #46644b; --road-major: #8796a6; --road-minor: #34414f;
   --homes-lo: #34587f; --homes-hi: #86c0ff; --jobs-lo: #7a5a22; --jobs-hi: #ffb04d;
   --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
   color-scheme: dark;
@@ -105,6 +105,7 @@ ul.changes button:hover { background: var(--bg); }
     </div>
     <div class="legend" id="legend"></div>
     <div class="row"><label for="vscale">Height exaggeration</label><input id="vscale" type="range" min="0.2" max="3" step="0.1" value="1"></div>
+    <div class="row" id="terrainRow"><label for="tscale">Terrain exaggeration</label><input id="tscale" type="range" min="1" max="12" step="1" value="4"></div>
     <div class="row"><label for="showZones">Show zones</label><input id="showZones" type="checkbox" checked></div>
     <div id="planBox" hidden>
       <h2>Road changes in this plan</h2>
@@ -113,7 +114,7 @@ ul.changes button:hover { background: var(--bg); }
       <ul class="changes" id="zoneList"></ul>
     </div>
     <button class="btn" id="reset">Reset view</button>
-    <p class="note">Heights are a stand-in: people per hectare from the 2023 census, not real buildings. The model has no building heights yet. Roads are the council network; thin lines are local streets.</p>
+    <p class="note">Terrain is real ground height (about 15 m resolution), stretched by the terrain slider. Building heights are a stand-in: people per hectare from the 2023 census, not real buildings. The model has no building heights yet. Roads are the council network; thin lines are local streets.</p>
   </aside>
 </div>
 
@@ -121,10 +122,12 @@ ul.changes button:hover { background: var(--bg); }
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 (function () {
-  var state = { scenario: "today", metric: "homes", scale: 1, zones: true };
+  var state = { scenario: "today", metric: "homes", scale: 1, zones: true, tscale: 4 };
+  var terrainGroup;
   var DATA, renderer, scene, camera, controls, zoneGroup, roadGroup, planGroup, meshes = [];
   var stage = document.getElementById("stage"), tip = document.getElementById("tip");
   var KH = 6;       // metres of height per person per hectare
+  var SK = 25;      // slab skirt below zone base so slabs do not float on slopes
   var KD = 2;       // metres per person gained or lost, in "Change" view
   var HOME = { cx: 0, cy: 0 };
 
@@ -153,7 +156,9 @@ ul.changes button:hover { background: var(--bg); }
     scene.add(new THREE.AmbientLight(0xffffff, 0.62));
     var sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-6000, 9000, 5000); scene.add(sun);
     zoneGroup = new THREE.Group(); roadGroup = new THREE.Group(); planGroup = new THREE.Group();
-    scene.add(roadGroup, zoneGroup, planGroup);
+    terrainGroup = new THREE.Group();
+    scene.add(terrainGroup, roadGroup, zoneGroup, planGroup);
+    if (!DATA.terrain) document.getElementById("terrainRow").hidden = true;
     if (!DATA.plan) { document.getElementById("scenarioBox").hidden = true; }
     else { document.getElementById("planLabel").textContent = DATA.plan.label || ""; }
     wire(); resize(); resetView(); build(); render();
@@ -176,9 +181,37 @@ ul.changes button:hover { background: var(--bg); }
   }
   function lerpCol(a, b, t) { return a.clone().lerp(b, Math.max(0, Math.min(1, t))); }
 
+  // ground height (m, already exaggerated) at plan coords x, y (y north)
+  function gh(x, y) {
+    var T = DATA.terrain; if (!T) return 0;
+    var u = (x - T.x) / T.step, v = (y - T.y) / T.step;
+    u = Math.max(0, Math.min(T.nx - 1.001, u)); v = Math.max(0, Math.min(T.ny - 1.001, v));
+    var i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, h = T.h;
+    var a = h[j * T.nx + i], b = h[j * T.nx + i + 1], c = h[(j + 1) * T.nx + i], e = h[(j + 1) * T.nx + i + 1];
+    return ((a * (1 - fu) + b * fu) * (1 - fv) + (c * (1 - fu) + e * fu) * fv - 10) * state.tscale;
+  }
+  function terrainMesh() {
+    var T = DATA.terrain, pos = [], col3 = [], idx = [], lo = new THREE.Color(tok("--terrain-lo")), hi = new THREE.Color(tok("--terrain-hi"));
+    for (var j = 0; j < T.ny; j++) for (var i = 0; i < T.nx; i++) {
+      var x = T.x + i * T.step, y = T.y + j * T.step, h = T.h[j * T.nx + i];
+      pos.push(x, (h - 10) * state.tscale - 2, -y);
+      var c = lo.clone().lerp(hi, Math.max(0, Math.min(1, (h - 12) / 70))); col3.push(c.r, c.g, c.b);
+    }
+    for (var j2 = 0; j2 < T.ny - 1; j2++) for (var i2 = 0; i2 < T.nx - 1; i2++) {
+      var a = j2 * T.nx + i2, b = a + 1, c2 = a + T.nx, d2 = c2 + 1;
+      idx.push(a, b, c2, b, d2, c2);
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col3, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  }
+
   function build() {
     renderer.setClearColor(col("--ground"));
-    clear(zoneGroup); clear(roadGroup); clear(planGroup); meshes = [];
+    clear(zoneGroup); clear(roadGroup); clear(planGroup); clear(terrainGroup); meshes = [];
+    if (DATA.terrain) terrainGroup.add(terrainMesh());
     // roads
     var order = ["local", "connector", "collector", "arterial", "trunk", "motorway"];
     var minor = col("--road-minor"), major = col("--road-major");
@@ -186,7 +219,7 @@ ul.changes button:hover { background: var(--bg); }
       var list = DATA.roads[k]; if (!list) return;
       var pos = [];
       list.forEach(function (f) {
-        for (var i = 0; i + 3 < f.length; i += 2) pos.push(f[i], 1, -f[i + 1], f[i + 2], 1, -f[i + 3]);
+        for (var i = 0; i + 3 < f.length; i += 2) pos.push(f[i], gh(f[i], f[i + 1]) + 1, -f[i + 1], f[i + 2], gh(f[i + 2], f[i + 3]) + 1, -f[i + 3]);
       });
       var g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -210,16 +243,17 @@ ul.changes button:hover { background: var(--bg); }
       } else {
         h = Math.min(Math.max(d.p * KH, 3), 1800); c = lerpCol(col("--homes-lo"), col("--homes-hi"), d.p / 80);
       }
-      var geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+      var geo = new THREE.ExtrudeGeometry(shape, { depth: h + SK, bevelEnabled: false });
+      geo.translate(0, 0, -SK);
       var m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c }));
-      m.rotation.x = -Math.PI / 2; m.userData.i = i;
+      m.rotation.x = -Math.PI / 2; m.userData.i = i; m.position.y = zb(i); m.scale.z = state.scale;
       zoneGroup.add(m); meshes.push(m);
       if (state.scenario === "plan" && (ch.p || ch.j)) {
         var e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: col("--amber") }));
-        e.rotation.x = -Math.PI / 2; zoneGroup.add(e);
+        e.rotation.x = -Math.PI / 2; e.position.y = zb(i); e.scale.z = state.scale; zoneGroup.add(e);
       }
     });
-    zoneGroup.scale.y = state.scale; zoneGroup.visible = state.zones;
+    zoneGroup.visible = state.zones;
     // plan overlays
     if (state.scenario === "plan" && DATA.plan) {
       DATA.plan.new.forEach(function (p) { planGroup.add(ribbon(p, 70, 14, col("--gain"))); });
@@ -229,6 +263,7 @@ ul.changes button:hover { background: var(--bg); }
     legend(); planPanel();
   }
 
+  function zb(i) { var c = centroid(i); return gh(c.x, -c.z); }
   function planChange(i) {
     var z = DATA.zones[i];
     if (!(DATA.plan && DATA.plan.zones[i])) return { p: 0, j: 0 };
@@ -240,7 +275,8 @@ ul.changes button:hover { background: var(--bg); }
     for (var i = 0; i + 3 < f.length; i += 2) {
       var x1 = f[i], z1 = -f[i + 1], x2 = f[i + 2], z2 = -f[i + 3];
       var dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w / 2, nz = dx / L * w / 2;
-      pos.push(x1 + nx, y, z1 + nz, x1 - nx, y, z1 - nz, x2 + nx, y, z2 + nz, x2 - nx, y, z2 - nz);
+      var y1 = gh(x1, -z1) + y, y2 = gh(x2, -z2) + y;
+      pos.push(x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz, x2 + nx, y2, z2 + nz, x2 - nx, y2, z2 - nz);
       idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 4;
     }
     var g = new THREE.BufferGeometry();
@@ -302,7 +338,8 @@ ul.changes button:hover { background: var(--bg); }
       });
     }
     seg("scenario", "scenario"); seg("metric", "metric");
-    document.getElementById("vscale").addEventListener("input", function (e) { state.scale = +e.target.value; zoneGroup.scale.y = state.scale; render(); });
+    document.getElementById("vscale").addEventListener("input", function (e) { state.scale = +e.target.value; zoneGroup.children.forEach(function (c) { c.scale.z = state.scale; }); render(); });
+    document.getElementById("tscale").addEventListener("input", function (e) { state.tscale = +e.target.value; build(); render(); });
     document.getElementById("showZones").addEventListener("change", function (e) { state.zones = e.target.checked; zoneGroup.visible = state.zones; render(); });
     document.getElementById("reset").addEventListener("click", function () { resetView(); render(); });
     var down = null, el = renderer.domElement;
@@ -347,7 +384,7 @@ ul.changes button:hover { background: var(--bg); }
     return new THREE.Vector3(x / n, 0, -y / n);
   }
   function flyTo(i) {
-    var t = centroid(i), off = camera.position.clone().sub(controls.target).setLength(2600);
+    var t = centroid(i); t.y = zb(i); var off = camera.position.clone().sub(controls.target).setLength(2600);
     var t0 = controls.target.clone(), p0 = camera.position.clone(), p1 = t.clone().add(off);
     if (reduced()) { controls.target.copy(t); camera.position.copy(p1); controls.update(); render(); return; }
     var s = performance.now();
