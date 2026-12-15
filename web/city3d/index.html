@@ -1,0 +1,371 @@
+<title>Hamilton 3D view</title>
+<meta name="claude:search" content="An interactive 3D model of Hamilton, New Zealand. Suburb-sized zones are raised by how many people live or work there, drawn over the road network. A switch compares today with an optimiser's rebuild plan, highlighting new roads, closed roads, speed changes and zones that gain or lose people. Orbit, zoom and click zones for details. Similar to a city digital twin or a 3D choropleth map.">
+<style>
+:root {
+  --bg: #eef1f4; --panel: #ffffff; --fg: #16202b; --muted: #5a6775; --line: #d5dbe2; --accent: #0b6bcb;
+  --ground: #e3e8ed; --road-major: #6c7885; --road-minor: #bcc5cf;
+  --homes-lo: #b4d0f0; --homes-hi: #1b5fae; --jobs-lo: #f5d596; --jobs-hi: #c0560a;
+  --gain: #1f9d5c; --loss: #d23c3c; --amber: #d9910a; --neutral: #c3ccd5;
+  --font-ui: "Inter", system-ui, sans-serif; --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e141b; --panel: #151d26; --fg: #e6ecf2; --muted: #97a3b0; --line: #273340; --accent: #5aa9ff;
+    --ground: #121a22; --road-major: #8796a6; --road-minor: #34414f;
+    --homes-lo: #34587f; --homes-hi: #86c0ff; --jobs-lo: #7a5a22; --jobs-hi: #ffb04d;
+    --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e141b; --panel: #151d26; --fg: #e6ecf2; --muted: #97a3b0; --line: #273340; --accent: #5aa9ff;
+  --ground: #121a22; --road-major: #8796a6; --road-minor: #34414f;
+  --homes-lo: #34587f; --homes-hi: #86c0ff; --jobs-lo: #7a5a22; --jobs-hi: #ffb04d;
+  --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--font-ui); overflow: hidden; }
+#app { position: relative; height: 100%; display: flex; }
+#stage { position: relative; flex: 1; min-width: 0; touch-action: none; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+#panel {
+  width: 330px; flex: none; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 18px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
+}
+h1 { font: 600 20px/1.2 var(--font-head); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+p { margin: 0; }
+.sub { color: var(--muted); font-size: 13px; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button {
+  flex: 1; min-width: 0; padding: 7px 6px; background: transparent; color: var(--fg); border: 0; font: inherit; cursor: pointer;
+  border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 600; }
+.seg button:disabled { color: var(--muted); opacity: .5; cursor: not-allowed; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row label { flex: 1; }
+input[type=range] { flex: 1.4; min-width: 0; accent-color: var(--accent); }
+.legend { display: flex; flex-direction: column; gap: 6px; }
+.ramp { height: 10px; border-radius: 3px; }
+.ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+.keys i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.note { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+ul.changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+ul.changes button {
+  width: 100%; text-align: left; background: transparent; border: 0; color: var(--fg); font: inherit; padding: 5px 6px; border-radius: 5px; cursor: pointer;
+  display: flex; justify-content: space-between; gap: 8px;
+}
+ul.changes button:hover { background: var(--bg); }
+.pos { color: var(--gain); } .neg { color: var(--loss); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.btn { padding: 7px 10px; border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px; font: inherit; cursor: pointer; }
+#tip {
+  position: absolute; pointer-events: none; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; font-size: 13px; max-width: 240px; box-shadow: 0 4px 16px rgb(0 0 0 / .2); display: none; z-index: 5;
+}
+#tip b { font-family: var(--font-head); display: block; margin-bottom: 2px; }
+#tip .num { color: var(--fg); }
+@media (max-width: 760px) {
+  #app { flex-direction: column; }
+  #panel { width: auto; max-height: 46%; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+
+<div id="app">
+  <div id="stage"><div id="loading">Loading Hamilton…</div><div id="tip" role="status"></div></div>
+  <aside id="panel" aria-label="Controls">
+    <div>
+      <h1>Hamilton in 3D</h1>
+      <p class="sub">Each zone is raised by how many people live or work in it. Drag to orbit, scroll or pinch to zoom, click a zone for its numbers.</p>
+    </div>
+    <div id="scenarioBox">
+      <h2>Scenario</h2>
+      <div class="seg" id="scenario">
+        <button data-v="today" aria-pressed="true">Today</button>
+        <button data-v="plan" aria-pressed="false">Plan</button>
+      </div>
+      <p class="sub" id="planLabel" style="margin-top:6px"></p>
+    </div>
+    <div>
+      <h2>Zone height shows</h2>
+      <div class="seg" id="metric">
+        <button data-v="homes" aria-pressed="true">Homes</button>
+        <button data-v="jobs" aria-pressed="false">Jobs</button>
+        <button data-v="change" aria-pressed="false" disabled>Change</button>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="row"><label for="vscale">Height exaggeration</label><input id="vscale" type="range" min="0.2" max="3" step="0.1" value="1"></div>
+    <div class="row"><label for="showZones">Show zones</label><input id="showZones" type="checkbox" checked></div>
+    <div id="planBox" hidden>
+      <h2>Road changes in this plan</h2>
+      <div class="keys" id="roadKeys"></div>
+      <h2 style="margin-top:14px">Zones that change</h2>
+      <ul class="changes" id="zoneList"></ul>
+    </div>
+    <button class="btn" id="reset">Reset view</button>
+    <p class="note">Heights are a stand-in: people per hectare from the 2023 census, not real buildings. The model has no building heights yet. Roads are the council network; thin lines are local streets.</p>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  var state = { scenario: "today", metric: "homes", scale: 1, zones: true };
+  var DATA, renderer, scene, camera, controls, zoneGroup, roadGroup, planGroup, meshes = [];
+  var stage = document.getElementById("stage"), tip = document.getElementById("tip");
+  var KH = 6;       // metres of height per person per hectare
+  var KD = 2;       // metres per person gained or lost, in "Change" view
+  var HOME = { cx: 0, cy: 0 };
+
+  function tok(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function col(n) { return new THREE.Color(tok(n)); }
+  function fmt(n) { return Math.round(n).toLocaleString("en-NZ"); }
+  function signed(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n)); }
+  function reduced() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+
+  fetch("data.json").then(function (r) { return r.json(); }).then(init).catch(function (e) {
+    document.getElementById("loading").textContent = "Could not load the city data. " + e.message;
+  });
+
+  function init(d) {
+    DATA = d;
+    document.getElementById("loading").remove();
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    stage.appendChild(renderer.domElement);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(40, 1, 50, 80000);
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 300; controls.maxDistance = 40000;
+    controls.enableDamping = false;
+    controls.addEventListener("change", render);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+    var sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-6000, 9000, 5000); scene.add(sun);
+    zoneGroup = new THREE.Group(); roadGroup = new THREE.Group(); planGroup = new THREE.Group();
+    scene.add(roadGroup, zoneGroup, planGroup);
+    if (!DATA.plan) { document.getElementById("scenarioBox").hidden = true; }
+    else { document.getElementById("planLabel").textContent = DATA.plan.label || ""; }
+    wire(); resize(); resetView(); build(); render();
+    new ResizeObserver(resize).observe(stage);
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeChanged);
+    new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+
+  function themeChanged() { build(); render(); }
+
+  function dens(i) {
+    var z = DATA.zones[i], v = vals(i);
+    var ha = Math.max(z.a / 1e4, 0.5);
+    return { p: v.p / ha, j: v.j / ha };
+  }
+  function vals(i) {
+    var z = DATA.zones[i];
+    if (state.scenario === "plan" && DATA.plan && DATA.plan.zones[i]) return { p: DATA.plan.zones[i][0], j: DATA.plan.zones[i][1] };
+    return { p: z.p, j: z.j };
+  }
+  function lerpCol(a, b, t) { return a.clone().lerp(b, Math.max(0, Math.min(1, t))); }
+
+  function build() {
+    renderer.setClearColor(col("--ground"));
+    clear(zoneGroup); clear(roadGroup); clear(planGroup); meshes = [];
+    // roads
+    var order = ["local", "connector", "collector", "arterial", "trunk", "motorway"];
+    var minor = col("--road-minor"), major = col("--road-major");
+    order.forEach(function (k) {
+      var list = DATA.roads[k]; if (!list) return;
+      var pos = [];
+      list.forEach(function (f) {
+        for (var i = 0; i + 3 < f.length; i += 2) pos.push(f[i], 1, -f[i + 1], f[i + 2], 1, -f[i + 3]);
+      });
+      var g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      var strong = k === "arterial" || k === "trunk" || k === "motorway";
+      roadGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: strong ? major : minor, transparent: !strong, opacity: strong ? 1 : 0.7 })));
+    });
+    // zones
+    var maxChange = 1;
+    DATA.zones.forEach(function (z, i) {
+      var ch = planChange(i);
+      var shape = new THREE.Shape();
+      for (var k = 0; k < z.g.length; k += 2) {
+        if (k === 0) shape.moveTo(z.g[k], z.g[k + 1]); else shape.lineTo(z.g[k], z.g[k + 1]);
+      }
+      var d = dens(i), h, c;
+      if (state.metric === "change") {
+        h = Math.max(4, Math.abs(ch.p + ch.j) * KD); c = ch.p + ch.j > 0 ? col("--gain") : ch.p + ch.j < 0 ? col("--loss") : col("--neutral");
+        if (!(ch.p || ch.j)) h = 3;
+      } else if (state.metric === "jobs") {
+        h = Math.min(Math.max(d.j * KH, 3), 1800); c = lerpCol(col("--jobs-lo"), col("--jobs-hi"), d.j / 120);
+      } else {
+        h = Math.min(Math.max(d.p * KH, 3), 1800); c = lerpCol(col("--homes-lo"), col("--homes-hi"), d.p / 80);
+      }
+      var geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+      var m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c }));
+      m.rotation.x = -Math.PI / 2; m.userData.i = i;
+      zoneGroup.add(m); meshes.push(m);
+      if (state.scenario === "plan" && (ch.p || ch.j)) {
+        var e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: col("--amber") }));
+        e.rotation.x = -Math.PI / 2; zoneGroup.add(e);
+      }
+    });
+    zoneGroup.scale.y = state.scale; zoneGroup.visible = state.zones;
+    // plan overlays
+    if (state.scenario === "plan" && DATA.plan) {
+      DATA.plan.new.forEach(function (p) { planGroup.add(ribbon(p, 70, 14, col("--gain"))); });
+      DATA.plan.closed.forEach(function (r) { planGroup.add(ribbon(r.p, 70, 14, col("--loss"))); });
+      DATA.plan.speed.forEach(function (r) { planGroup.add(ribbon(r.p, 60, 14, col("--amber"))); });
+    }
+    legend(); planPanel();
+  }
+
+  function planChange(i) {
+    var z = DATA.zones[i];
+    if (!(DATA.plan && DATA.plan.zones[i])) return { p: 0, j: 0 };
+    return { p: DATA.plan.zones[i][0] - z.p, j: DATA.plan.zones[i][1] - z.j };
+  }
+
+  function ribbon(f, w, y, color) {
+    var pos = [], idx = [], n = 0;
+    for (var i = 0; i + 3 < f.length; i += 2) {
+      var x1 = f[i], z1 = -f[i + 1], x2 = f[i + 2], z2 = -f[i + 3];
+      var dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w / 2, nz = dx / L * w / 2;
+      pos.push(x1 + nx, y, z1 + nz, x1 - nx, y, z1 - nz, x2 + nx, y, z2 + nz, x2 - nx, y, z2 - nz);
+      idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 4;
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide, depthTest: false }));
+    m.renderOrder = 10; return m;
+  }
+
+  function clear(g) {
+    while (g.children.length) {
+      var c = g.children.pop();
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) c.material.dispose();
+    }
+  }
+
+  function css(c) { return "#" + c.getHexString(); }
+  function legend() {
+    var el = document.getElementById("legend"), h;
+    if (state.metric === "change") {
+      h = '<div class="keys"><span><i style="background:' + css(col("--gain")) + '"></i>Gains people</span><span><i style="background:' + css(col("--loss")) + '"></i>Loses people</span><span><i style="background:' + css(col("--neutral")) + '"></i>No change</span></div><p class="sub">Height: ' + KD + ' m per person moved.</p>';
+    } else {
+      var j = state.metric === "jobs", lo = css(col(j ? "--jobs-lo" : "--homes-lo")), hi = css(col(j ? "--jobs-hi" : "--homes-hi"));
+      h = '<div class="ramp" style="background:linear-gradient(90deg,' + lo + ',' + hi + ')"></div><div class="ends"><span>0</span><span>' + (j ? "120+" : "80+") + ' per hectare</span></div><p class="sub">Height: ' + KH + ' m per ' + (j ? "job" : "resident") + ' per hectare.</p>';
+    }
+    el.innerHTML = h;
+  }
+
+  function planPanel() {
+    var box = document.getElementById("planBox");
+    var show = state.scenario === "plan" && DATA.plan; box.hidden = !show;
+    if (!show) return;
+    document.getElementById("roadKeys").innerHTML =
+      '<span><i style="background:' + css(col("--gain")) + '"></i>' + DATA.plan.new.length + " new</span>" +
+      '<span><i style="background:' + css(col("--loss")) + '"></i>' + DATA.plan.closed.length + " closed</span>" +
+      '<span><i style="background:' + css(col("--amber")) + '"></i>' + DATA.plan.speed.length + " speed/lane</span>";
+    var items = Object.keys(DATA.plan.zones).map(Number).sort(function (a, b) {
+      var A = planChange(a), B = planChange(b); return Math.abs(B.p) + Math.abs(B.j) - Math.abs(A.p) - Math.abs(A.j);
+    });
+    var ul = document.getElementById("zoneList"); ul.innerHTML = "";
+    items.forEach(function (i) {
+      var c = planChange(i), li = document.createElement("li"), b = document.createElement("button");
+      var parts = [];
+      if (c.p) parts.push('<span class="' + (c.p > 0 ? "pos" : "neg") + '">' + signed(c.p) + " homes</span>");
+      if (c.j) parts.push('<span class="' + (c.j > 0 ? "pos" : "neg") + '">' + signed(c.j) + " jobs</span>");
+      b.innerHTML = "<span>" + esc(DATA.zones[i].n) + '</span><span class="num">' + parts.join(" · ") + "</span>";
+      b.addEventListener("click", function () { flyTo(i); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function wire() {
+    function seg(id, key) {
+      var el = document.getElementById(id);
+      el.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b || b.disabled) return;
+        state[key] = b.dataset.v; sync(); build(); render();
+      });
+    }
+    seg("scenario", "scenario"); seg("metric", "metric");
+    document.getElementById("vscale").addEventListener("input", function (e) { state.scale = +e.target.value; zoneGroup.scale.y = state.scale; render(); });
+    document.getElementById("showZones").addEventListener("change", function (e) { state.zones = e.target.checked; zoneGroup.visible = state.zones; render(); });
+    document.getElementById("reset").addEventListener("click", function () { resetView(); render(); });
+    var down = null, el = renderer.domElement;
+    el.addEventListener("pointerdown", function (e) { down = [e.clientX, e.clientY]; });
+    el.addEventListener("pointerup", function (e) {
+      if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) pick(e, true);
+      down = null;
+    });
+    el.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" && !(e.buttons)) pick(e, false); });
+    el.addEventListener("pointerleave", function () { tip.style.display = "none"; });
+  }
+  function sync() {
+    ["scenario", "metric"].forEach(function (id) {
+      document.querySelectorAll("#" + id + " button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === state[id])); });
+    });
+    var chg = document.querySelector('#metric button[data-v="change"]');
+    chg.disabled = state.scenario !== "plan";
+    if (state.scenario !== "plan" && state.metric === "change") { state.metric = "homes"; sync(); }
+  }
+
+  var ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  function pick(e, click) {
+    if (!state.zones) { tip.style.display = "none"; return; }
+    var r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    var hit = ray.intersectObjects(meshes, false)[0];
+    if (!hit) { tip.style.display = "none"; return; }
+    var i = hit.object.userData.i, z = DATA.zones[i], v = vals(i), d = dens(i), c = planChange(i);
+    var extra = "";
+    if (state.scenario === "plan" && (c.p || c.j)) extra = '<br>Plan: <span class="num ' + (c.p + c.j > 0 ? "pos" : "neg") + '">' + signed(c.p) + " homes, " + signed(c.j) + " jobs</span>";
+    tip.innerHTML = "<b>" + esc(z.n) + "</b>Homes <span class='num'>" + fmt(v.p) + "</span> · Jobs <span class='num'>" + fmt(v.j) + "</span><br>" +
+      "<span class='num'>" + d.p.toFixed(1) + "</span> homes/ha · <span class='num'>" + d.j.toFixed(1) + "</span> jobs/ha" + extra + "<br><span class='sub'>Zone " + z.c + "</span>";
+    var sr = stage.getBoundingClientRect(), x = e.clientX - sr.left + 14, y = e.clientY - sr.top + 14;
+    tip.style.display = "block";
+    tip.style.left = Math.min(x, sr.width - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(y, sr.height - tip.offsetHeight - 8) + "px";
+  }
+
+  function centroid(i) {
+    var g = DATA.zones[i].g, x = 0, y = 0, n = g.length / 2;
+    for (var k = 0; k < g.length; k += 2) { x += g[k]; y += g[k + 1]; }
+    return new THREE.Vector3(x / n, 0, -y / n);
+  }
+  function flyTo(i) {
+    var t = centroid(i), off = camera.position.clone().sub(controls.target).setLength(2600);
+    var t0 = controls.target.clone(), p0 = camera.position.clone(), p1 = t.clone().add(off);
+    if (reduced()) { controls.target.copy(t); camera.position.copy(p1); controls.update(); render(); return; }
+    var s = performance.now();
+    (function step(now) {
+      var k = Math.min((now - s) / 700, 1), e = k * k * (3 - 2 * k);
+      controls.target.lerpVectors(t0, t, e); camera.position.lerpVectors(p0, p1, e); controls.update(); render();
+      if (k < 1) requestAnimationFrame(step);
+    })(s);
+  }
+  function resetView() {
+    controls.target.set(0, 0, 0);
+    camera.position.set(0, 9500, 15500);
+    controls.update();
+  }
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); render();
+  }
+  function render() { if (renderer) renderer.render(scene, camera); }
+})();
+</script>
