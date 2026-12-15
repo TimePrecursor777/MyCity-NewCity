@@ -83,10 +83,12 @@ def test_parallel_prune_and_verify(small_city):
     obj = Objective()
     res = Annealing(iterations=16, seed=3, workers=3).run(
         small_city, obj, ev, verify_ev=Evaluator(sim_kw={"gap_tol": 1e-3}))
-    again = obj.score(small_city, ev, cost_nzd=sum(s.cost_nzd for s in res.kept))
+    tight_ev = Evaluator(sim_kw={"gap_tol": 1e-3})
+    tight = Annealing._tight(small_city, obj, tight_ev, res.kept)
+    again = tight.score(small_city, tight_ev, cost_nzd=sum(s.cost_nzd for s in res.kept))
     assert abs(again.total - res.best.total) < 1e-9          # city matches the reported plan
-    assert res.best.total <= 1e-9 and res.verified is not None
-    assert abs(res.verified.total - res.best.total) < 0.5     # loose and tight agree roughly
+    assert res.best.total <= 1e-9 and res.verified is res.best
+    assert res.search_best is not None
 
 
 def test_job_capacity_limits_moves_and_metric(small_city):

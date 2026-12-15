@@ -52,18 +52,21 @@ class OptimiseResult:
     seconds: float = 0.0
     trace: list[tuple[int, float, float]] = field(default_factory=list)  # (iter, current, best)
     verified: Score | None = None      # final plan re-scored at full accuracy, if a verify evaluator was given
+    search_best: Score | None = None   # best score seen during the (loose accuracy) search, before pruning
 
 
 @register("optimiser", "annealing")
 class Annealing:
     def __init__(self, iterations: int = 300, t_start: float = 2.0, t_end: float = 0.02,
                  moves: dict[str, float] | None = None, seed: int = 1, prune: bool = True,
+                 min_gain: float = 0.02,
                  workers: int = 1, checkpoint: str | None = None, checkpoint_every: int = 10,
                  resume: bool = False):
         self.iterations, self.t_start, self.t_end, self.seed = iterations, t_start, t_end, seed
         self.workers, self.checkpoint = max(1, workers), checkpoint
         self.checkpoint_every, self.resume = checkpoint_every, resume
         self.prune = prune
+        self.min_gain = min_gain   # a change must make the score at least this much better to stay
         self.move_weights = moves or dict(DEFAULT_MOVES)
         self.moves = {n: get("move", n)() for n in self.move_weights}
         self.stop_requested = False
@@ -163,16 +166,26 @@ class Annealing:
         for s in reversed(applied[best_len:]):
             s.change.revert(city)
         kept = applied[:best_len]
-        if self.prune:
-            kept = self._prune(city, objective, ev, kept, progress)
-        cost = sum(s.cost_nzd for s in kept)
-        best = objective.score(city, ev, cost_nzd=cost)
-        verified = self._verify(city, objective, verify_ev, kept, cost) if verify_ev else None
-        return OptimiseResult(base, best, kept, log, it, done_s + time.time() - t0, trace, verified)
+        search_best = best
+        if self.prune and verify_ev:
+            # The search runs at a loose traffic accuracy, where differences between plans
+            # are partly solver noise. Prune at full accuracy so only changes that really
+            # help survive; this is what makes plans repeatable across seeds.
+            tight = self._tight(city, objective, verify_ev, kept)
+            kept = self._prune(city, tight, verify_ev, kept, progress)
+            cost = sum(s.cost_nzd for s in kept)
+            best = verified = tight.score(city, verify_ev, cost_nzd=cost)
+        else:
+            if self.prune:
+                kept = self._prune(city, objective, ev, kept, progress)
+            cost = sum(s.cost_nzd for s in kept)
+            best = objective.score(city, ev, cost_nzd=cost)
+            verified = None
+        return OptimiseResult(base, best, kept, log, it, done_s + time.time() - t0, trace, verified, search_best)
 
     @staticmethod
-    def _verify(city, objective, ev, kept, cost):
-        """Score the final plan at full accuracy, against a baseline measured the same way."""
+    def _tight(city, objective, ev, kept):
+        """A copy of `objective` whose baseline is measured at the accuracy of `ev`."""
         import copy
         for s in reversed(kept):
             s.change.revert(city)
@@ -181,7 +194,7 @@ class Annealing:
         tight.set_baseline(city, ev)
         for s in kept:
             s.change.apply(city)
-        return tight.score(city, ev, cost_nzd=cost)
+        return tight
 
     @staticmethod
     def _try(city, objective, ev, ch, spent):
@@ -239,7 +252,7 @@ class Annealing:
             s.change.revert(city)
             rest = kept[:k] + kept[k + 1:]
             without = objective.score(city, ev, cost_nzd=cost(rest))
-            if without.total <= cur.total:
+            if without.total <= cur.total + self.min_gain:
                 kept, cur = rest, without        # not worth it: leave it out
             else:
                 s.change.apply(city)
@@ -370,7 +383,8 @@ def _prune_parallel_impl(self, city, objective, ev, kept, cur, touched):
                 continue
             total = cost_of(alive)
             outs = pool.without_all([(i, total - steps[i].cost_nzd) for i in batch])
-            drops = [(sc.total, i, sc) for i, sc in zip(batch, outs) if sc.total <= cur.total]
+            print(f"  prune: tested {len(batch)} changes, {len(pending)} left, {len(alive)} in plan", flush=True)
+            drops = [(sc.total, i, sc) for i, sc in zip(batch, outs) if sc.total <= cur.total + self.min_gain]
             if drops:
                 _, i, sc = min(drops, key=lambda d: d[0])
                 steps[i].change.revert(city)

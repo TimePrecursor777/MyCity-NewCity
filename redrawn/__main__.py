@@ -50,6 +50,7 @@ def main(argv=None):
     s.add_argument("--gap", type=float, default=1e-3,
                    help="traffic accuracy while searching (looser = faster; 1e-2 is ~2x faster). "
                         "The final plan is always re-checked at full accuracy when this is above 1e-3")
+    s.add_argument("--min-gain", type=float, default=0.02, help="a change must improve the score by at least this much at full accuracy to stay in the plan")
     s.add_argument("--out")
     s = sub.add_parser("day"); s.add_argument("city"); s.add_argument("--roadworks", nargs="*", default=[])
     s = sub.add_parser("hamilton"); s.add_argument("step", choices=["build", "benchmark", "calibrate", "capacity"])
@@ -87,7 +88,7 @@ def main(argv=None):
         a.bold = a.bold or a.rebuild
         w = json.loads(a.weights) if a.weights else dict(REBUILD_WEIGHTS if a.rebuild else DEFAULT_WEIGHTS)
         obj = Objective(weights=w, budget_nzd=a.budget * 1e6)
-        opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed, moves=BOLD_MOVES if a.bold else None,
+        opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed, min_gain=a.min_gain, moves=BOLD_MOVES if a.bold else None,
                                                     workers=a.workers, checkpoint=a.checkpoint, resume=a.resume)
 
         def prog(i, n, cur, best):
@@ -97,7 +98,8 @@ def main(argv=None):
                       verify_ev=Evaluator.for_city(city) if a.gap > 1e-3 else None)
         final = res.verified or res.best
         if res.verified:
-            print(f"\nSearch score {res.best.total:.3f}; re-checked at full accuracy: {res.verified.total:.3f}"
+            print(f"\nSearch score {res.search_best.total:.3f} (loose accuracy, includes solver noise); "
+                  f"after pruning and re-checking at full accuracy: {res.verified.total:.3f}"
                   + ("  ** WARNING: not an improvement at full accuracy **" if res.verified.total >= 0 else ""))
         print(f"\nScore {final.total:.3f} (start 0.000), {len(res.kept)} changes, "
               f"${sum(s.cost_nzd for s in res.kept)/1e6:,.1f}M, {res.seconds/60:.1f} min")
@@ -108,6 +110,11 @@ def main(argv=None):
             print(f"  - {s.description}\n      {s.reason}")
         if a.out:
             city.save(a.out)
+            plan = [dict(description=s.description, reason=s.reason, cost_nzd=s.cost_nzd, marginal=s.marginal,
+                         targets=s.change.targets()) for s in res.kept]
+            with open(a.out.replace(".city.json.gz", "") + ".plan.json", "w") as f:
+                json.dump(dict(seed=a.seed, iterations=a.iterations, gap=a.gap, score=final.total,
+                               search_score=res.search_best.total, changes=plan), f, indent=1, default=str)
         return 0
     if a.cmd == "day":
         from .core.changes import Roadworks
