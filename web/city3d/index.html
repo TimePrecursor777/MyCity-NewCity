@@ -6,7 +6,7 @@
   --bg: #eef1f4; --panel: #ffffff; --fg: #16202b; --muted: #5a6775; --line: #d5dbe2; --accent: #0b6bcb;
   --ground: #e3e8ed; --terrain-lo: #d7e4cc; --terrain-hi: #8fae7c; --road-major: #6c7885; --road-minor: #bcc5cf;
   --homes-lo: #b4d0f0; --homes-hi: #1b5fae; --jobs-lo: #f5d596; --jobs-hi: #c0560a;
-  --bld-lo: #8c7bb5; --bld-hi: #5b1f8c; --gain: #1f9d5c; --loss: #d23c3c; --amber: #d9910a; --neutral: #c3ccd5;
+  --bld-lo: #8c7bb5; --bld-hi: #5b1f8c; --bld-est: #a89f92; --gain: #1f9d5c; --loss: #d23c3c; --amber: #d9910a; --neutral: #c3ccd5;
   --font-ui: "Inter", system-ui, sans-serif; --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -14,7 +14,7 @@
     --bg: #0e141b; --panel: #151d26; --fg: #e6ecf2; --muted: #97a3b0; --line: #273340; --accent: #5aa9ff;
     --ground: #121a22; --terrain-lo: #1b2b24; --terrain-hi: #46644b; --road-major: #8796a6; --road-minor: #34414f;
     --homes-lo: #34587f; --homes-hi: #86c0ff; --jobs-lo: #7a5a22; --jobs-hi: #ffb04d;
-    --bld-lo: #8d7ab8; --bld-hi: #e0c4ff; --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
+    --bld-lo: #8d7ab8; --bld-hi: #e0c4ff; --bld-est: #6f7b88; --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
     color-scheme: dark;
   }
 }
@@ -22,7 +22,7 @@
   --bg: #0e141b; --panel: #151d26; --fg: #e6ecf2; --muted: #97a3b0; --line: #273340; --accent: #5aa9ff;
   --ground: #121a22; --terrain-lo: #1b2b24; --terrain-hi: #46644b; --road-major: #8796a6; --road-minor: #34414f;
   --homes-lo: #34587f; --homes-hi: #86c0ff; --jobs-lo: #7a5a22; --jobs-hi: #ffb04d;
-  --bld-lo: #8d7ab8; --bld-hi: #e0c4ff; --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
+  --bld-lo: #8d7ab8; --bld-hi: #e0c4ff; --bld-est: #6f7b88; --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
   color-scheme: dark;
 }
 html, body { height: 100%; }
@@ -109,6 +109,7 @@ ul.changes button:hover { background: var(--bg); }
     <div class="legend" id="legend"></div>
     <div class="row"><label for="vscale">Height exaggeration</label><input id="vscale" type="range" min="0.2" max="3" step="0.1" value="1"></div>
     <div class="row" id="terrainRow"><label for="tscale">Terrain exaggeration</label><input id="tscale" type="range" min="1" max="12" step="1" value="4"></div>
+    <div class="row" id="estRow" hidden><label for="showEst">Show estimated buildings</label><input id="showEst" type="checkbox" checked></div>
     <div class="row"><label for="showZones">Show zones</label><input id="showZones" type="checkbox" checked></div>
     <div id="bldBox" hidden>
       <h2>Tallest buildings on record</h2>
@@ -129,7 +130,7 @@ ul.changes button:hover { background: var(--bg); }
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 (function () {
-  var state = { scenario: "today", metric: "homes", scale: 1, zones: true, tscale: 4 };
+  var state = { scenario: "today", metric: "homes", scale: 1, zones: true, tscale: 4, est: true };
   var terrainGroup, buildingGroup;
   var DATA, renderer, scene, camera, controls, zoneGroup, roadGroup, planGroup, meshes = [];
   var stage = document.getElementById("stage"), tip = document.getElementById("tip");
@@ -145,9 +146,26 @@ ul.changes button:hover { background: var(--bg); }
   function signed(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n)); }
   function reduced() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
 
-  fetch("data.json").then(function (r) { return r.json(); }).then(init).catch(function (e) {
+  function getJson(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ": " + r.status); return r.json(); }); }
+  // buildings.json is large and optional: the viewer still works without it
+  Promise.all([getJson("data.json"), getJson("buildings.json").catch(function () { return null; })]).then(function (got) {
+    got[0].buildings = got[1] && unpack(got[1]);
+    init(got[0]);
+  }).catch(function (e) {
     document.getElementById("loading").textContent = "Could not load the city data. " + e.message;
   });
+
+  // outlines are stored as decimetre steps; turn them back into metres
+  function outline(a, from) {
+    var out = [], x = 0, y = 0;
+    for (var k = from; k < a.length; k += 2) { x += a[k]; y += a[k + 1]; out.push(x / 10, y / 10); }
+    return out;
+  }
+  function unpack(B) {
+    B.known.forEach(function (b) { b.g = outline(b.g, 0); });
+    B.guessed = B.guessed.map(function (a) { return { g: outline(a, 1), s: a[0], h: a[0] * B.storey }; });
+    return B;
+  }
 
   function init(d) {
     DATA = d;
@@ -169,9 +187,10 @@ ul.changes button:hover { background: var(--bg); }
     scene.add(terrainGroup, roadGroup, zoneGroup, planGroup, buildingGroup);
     if (DATA.buildings) {
       state.metric = "buildings"; sync();
-      document.getElementById("bldNote").textContent = "Buildings shows only the " + fmt(DATA.buildings.known) + " of " + fmt(DATA.buildings.all) +
-        " Hamilton buildings with a storey count or height on OpenStreetMap (© OpenStreetMap contributors, fetched " + DATA.buildings.fetched +
-        "). Every other building is missing, not flat ground. Where only storeys or only height is recorded, the other assumes 3.2 m a storey.";
+      var B = DATA.buildings;
+      document.getElementById("bldNote").textContent = "Buildings shows the outlines on OpenStreetMap (© OpenStreetMap contributors, fetched " + B.fetched +
+        "). Only " + fmt(B.known.length) + " have a recorded storey count or height, shown in purple. The other " + fmt(B.guessed.length) +
+        " are estimates: houses, sheds and small buildings 1 storey, the rest 2. A storey is taken as " + B.storey + " m.";
     } else { document.querySelector('#metric button[data-v="buildings"]').hidden = true; }
     if (!DATA.terrain) document.getElementById("terrainRow").hidden = true;
     if (!DATA.plan) { document.getElementById("scenarioBox").hidden = true; }
@@ -281,25 +300,65 @@ ul.changes button:hover { background: var(--bg); }
     legend(); planPanel(); bldPanel();
   }
 
+  // Buildings are merged into one mesh per 1 km square and kind, so tens of thousands stay quick to draw and click.
   function buildBuildings() {
-    DATA.buildings.items.forEach(function (b, n) {
-      var shape = new THREE.Shape();
-      for (var k = 0; k < b.g.length; k += 2) {
-        if (k === 0) shape.moveTo(b.g[k], b.g[k + 1]); else shape.lineTo(b.g[k], b.g[k + 1]);
+    var tiles = {}, lo = col("--bld-lo"), hi = col("--bld-hi"), est = col("--bld-est");
+    function add(b, real) {
+      var key = (real ? "r" : "e") + Math.floor(b.g[0] / 1000) + "," + Math.floor(b.g[1] / 1000);
+      var t = tiles[key] || (tiles[key] = { real: real, pos: [], col: [], ground: [], up: [], starts: [], items: [] });
+      var pts = [], area = 0, k;
+      for (k = 0; k < b.g.length; k += 2) pts.push(new THREE.Vector2(b.g[k], b.g[k + 1]));
+      for (k = 0; k < pts.length; k++) { var p = pts[k], q = pts[(k + 1) % pts.length]; area += p.x * q.y - q.x * p.y; }
+      if (area < 0) pts.reverse();   // anticlockwise, so walls and roof face outwards
+      var c = mid(b.g), ground = gh(c.x, -c.z) + 1, color = real ? lerpCol(lo, hi, (b.s - 1) / 7) : est;
+      function v(p, top) {
+        var up = top ? b.h * BX : -6;
+        t.pos.push(p.x, ground + up * state.scale, -p.y); t.ground.push(ground); t.up.push(up);
+        t.col.push(color.r, color.g, color.b);
       }
-      var geo = new THREE.ExtrudeGeometry(shape, { depth: b.h * BX + 6, bevelEnabled: false });
-      geo.translate(0, 0, -6);
-      var m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: lerpCol(col("--bld-lo"), col("--bld-hi"), (b.s - 1) / 7) }));
-      var c = mid(b.g);
-      m.rotation.x = -Math.PI / 2; m.userData.b = n; m.position.y = gh(c.x, -c.z) + 2; m.scale.z = state.scale;
+      t.starts.push(t.pos.length / 9); t.items.push(b);
+      for (k = 0; k < pts.length; k++) {
+        var a1 = pts[k], a2 = pts[(k + 1) % pts.length];
+        v(a1, false); v(a2, false); v(a2, true);
+        v(a1, false); v(a2, true); v(a1, true);
+      }
+      THREE.ShapeUtils.triangulateShape(pts, []).forEach(function (f) {
+        var A = pts[f[0]], B = pts[f[1]], C = pts[f[2]];
+        if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) < 0) { var s = B; B = C; C = s; }
+        v(A, true); v(B, true); v(C, true);
+      });
+    }
+    DATA.buildings.known.forEach(function (b) { add(b, true); });
+    if (state.est) DATA.buildings.guessed.forEach(function (b) { add(b, false); });
+    var mat = { r: new THREE.MeshLambertMaterial({ vertexColors: true }), e: new THREE.MeshLambertMaterial({ vertexColors: true }) };
+    Object.keys(tiles).forEach(function (key) {
+      var t = tiles[key], g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(t.pos, 3));
+      g.setAttribute("color", new THREE.Float32BufferAttribute(t.col, 3));
+      g.computeVertexNormals();
+      var m = new THREE.Mesh(g, mat[key.charAt(0)]);
+      m.userData = { real: t.real, items: t.items, starts: t.starts, ground: t.ground, up: t.up };
       buildingGroup.add(m); meshes.push(m);
     });
+  }
+  function scaleBuildings() {   // only roofs and footings move; the ground stays put
+    buildingGroup.children.forEach(function (m) {
+      var a = m.geometry.attributes.position, u = m.userData;
+      for (var i = 0; i < a.count; i++) a.setY(i, u.ground[i] + u.up[i] * state.scale);
+      a.needsUpdate = true; m.geometry.computeBoundingSphere();
+    });
+  }
+  // which building a clicked triangle belongs to
+  function buildingAt(u, face) {
+    var lo = 0, hi = u.starts.length - 1;
+    while (lo < hi) { var m = (lo + hi + 1) >> 1; if (u.starts[m] <= face) lo = m; else hi = m - 1; }
+    return u.items[lo];
   }
 
   function bldPanel() {
     var show = state.metric === "buildings"; document.getElementById("bldBox").hidden = !show;
     if (!show) return;
-    var items = DATA.buildings.items, ul = document.getElementById("bldList"); ul.innerHTML = "";
+    var items = DATA.buildings.known, ul = document.getElementById("bldList"); ul.innerHTML = "";
     items.slice().sort(function (a, b) { return b.h - a.h; }).slice(0, 8).forEach(function (bd) {
       var li = document.createElement("li"), b = document.createElement("button");
       b.innerHTML = "<span>" + esc(bd.n || "Unnamed building") + '</span><span class="num">' + bd.s + " storeys</span>";
@@ -341,8 +400,9 @@ ul.changes button:hover { background: var(--bg); }
   function css(c) { return "#" + c.getHexString(); }
   function legend() {
     var el = document.getElementById("legend"), h;
+    document.getElementById("estRow").hidden = state.metric !== "buildings";
     if (state.metric === "buildings") {
-      h = '<div class="ramp" style="background:linear-gradient(90deg,' + css(col("--bld-lo")) + ',' + css(col("--bld-hi")) + ')"></div><div class="ends"><span>1 storey</span><span>8+ storeys</span></div><p class="sub">Real buildings, drawn ' + BX + '× taller than life.</p>';
+      h = '<div class="ramp" style="background:linear-gradient(90deg,' + css(col("--bld-lo")) + ',' + css(col("--bld-hi")) + ')"></div><div class="ends"><span>1 storey</span><span>8+ storeys (recorded)</span></div><div class="keys"><span><i style="background:' + css(col("--bld-est")) + '"></i>Estimated height</span></div><p class="sub">Heights drawn ' + BX + '× taller than life at the middle slider setting.</p>';
     } else if (state.metric === "change") {
       h = '<div class="keys"><span><i style="background:' + css(col("--gain")) + '"></i>Gains people</span><span><i style="background:' + css(col("--loss")) + '"></i>Loses people</span><span><i style="background:' + css(col("--neutral")) + '"></i>No change</span></div><p class="sub">Height: ' + KD + ' m per person moved.</p>';
     } else {
@@ -388,8 +448,9 @@ ul.changes button:hover { background: var(--bg); }
       });
     }
     seg("scenario", "scenario"); seg("metric", "metric");
-    document.getElementById("vscale").addEventListener("input", function (e) { state.scale = +e.target.value; zoneGroup.children.concat(buildingGroup.children).forEach(function (c) { c.scale.z = state.scale; }); render(); });
+    document.getElementById("vscale").addEventListener("input", function (e) { state.scale = +e.target.value; zoneGroup.children.forEach(function (c) { c.scale.z = state.scale; }); scaleBuildings(); render(); });
     document.getElementById("tscale").addEventListener("input", function (e) { state.tscale = +e.target.value; build(); render(); });
+    document.getElementById("showEst").addEventListener("change", function (e) { state.est = e.target.checked; tip.style.display = "none"; build(); render(); });
     document.getElementById("showZones").addEventListener("change", function (e) { state.zones = e.target.checked; zoneGroup.visible = state.zones; render(); });
     document.getElementById("reset").addEventListener("click", function () { resetView(); render(); });
     var down = null, el = renderer.domElement;
@@ -415,12 +476,16 @@ ul.changes button:hover { background: var(--bg); }
     var r = renderer.domElement.getBoundingClientRect();
     mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, camera);
-    var hit = ray.intersectObjects(meshes.filter(function (m) { return state.zones || m.userData.b !== undefined; }), false)[0];
+    var hit = ray.intersectObjects(meshes.filter(function (m) { return state.zones || m.userData.items !== undefined; }), false)[0];
     if (!hit) { tip.style.display = "none"; return; }
-    if (hit.object.userData.b !== undefined) {
-      var bd = DATA.buildings.items[hit.object.userData.b];
+    if (hit.object.userData.items) {
+      var bd = buildingAt(hit.object.userData, hit.faceIndex), n = "<span class='num'>" + bd.s + "</span> " + (bd.s === 1 ? "storey" : "storeys");
+      if (!hit.object.userData.real) {
+        showTip(e, "<b>Building</b>About " + n + "<br><span class='sub'>Estimate: nothing recorded on OpenStreetMap</span>");
+        return;
+      }
       var src = bd.k === "hl" ? "Height and storeys recorded" : bd.k === "h" ? "Storeys estimated from height" : "Height estimated from storeys";
-      showTip(e, "<b>" + esc(bd.n || "Unnamed building") + "</b><span class='num'>" + bd.s + "</span> storeys · <span class='num'>" + bd.h + "</span> m<br><span class='sub'>" + src + "</span>");
+      showTip(e, "<b>" + esc(bd.n || "Unnamed building") + "</b>" + n + " · <span class='num'>" + bd.h + "</span> m<br><span class='sub'>" + src + "</span>");
       return;
     }
     var i = hit.object.userData.i, z = DATA.zones[i], v = vals(i), d = dens(i), c = planChange(i);
