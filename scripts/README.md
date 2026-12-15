@@ -8,6 +8,7 @@
 | `run_seeds.sh` | Run the rebuild optimiser for several seeds in turn (`scripts/run_seeds.sh "3 4 5 6" 12`); resumable, writes to `runs/` |
 | `export_3d.py` | Export Hamilton and an optimiser plan to JSON for the 3D viewer in `web/city3d/` |
 | `export_terrain.py` | Add a terrain height grid (AWS terrain tiles) to the 3D viewer data; run after `export_3d.py` |
+| `export_buildings.py` | Download all Hamilton building outlines from OpenStreetMap and write `web/city3d/buildings.json` for the 3D viewer, estimating heights where none are recorded (`--offline` reuses the saved extract) |
 | `nzta_tms_extract.py` | Rebuild the NZTA weekday peak-hour table from the 1.7 GB quarter-hourly zip |
 
 Rules: run heavy jobs one at a time (parallel runs exhausted memory once); add a script here whenever a task is done more than twice.
