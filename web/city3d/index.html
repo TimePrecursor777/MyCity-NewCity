@@ -6,7 +6,7 @@
   --bg: #eef1f4; --panel: #ffffff; --fg: #16202b; --muted: #5a6775; --line: #d5dbe2; --accent: #0b6bcb;
   --ground: #e3e8ed; --terrain-lo: #d7e4cc; --terrain-hi: #8fae7c; --road-major: #6c7885; --road-minor: #bcc5cf;
   --homes-lo: #b4d0f0; --homes-hi: #1b5fae; --jobs-lo: #f5d596; --jobs-hi: #c0560a;
-  --bld-lo: #8c7bb5; --bld-hi: #5b1f8c; --bld-est: #a89f92; --gain: #1f9d5c; --loss: #d23c3c; --amber: #d9910a; --neutral: #c3ccd5;
+  --bld-lo: #8c7bb5; --bld-hi: #5b1f8c; --bld-est: #a89f92; --msr-lo: #7d9bb8; --msr-hi: #0f5f8c; --gain: #1f9d5c; --loss: #d23c3c; --amber: #d9910a; --neutral: #c3ccd5;
   --font-ui: "Inter", system-ui, sans-serif; --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -14,7 +14,7 @@
     --bg: #0e141b; --panel: #151d26; --fg: #e6ecf2; --muted: #97a3b0; --line: #273340; --accent: #5aa9ff;
     --ground: #121a22; --terrain-lo: #1b2b24; --terrain-hi: #46644b; --road-major: #8796a6; --road-minor: #34414f;
     --homes-lo: #34587f; --homes-hi: #86c0ff; --jobs-lo: #7a5a22; --jobs-hi: #ffb04d;
-    --bld-lo: #8d7ab8; --bld-hi: #e0c4ff; --bld-est: #6f7b88; --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
+    --bld-lo: #8d7ab8; --bld-hi: #e0c4ff; --bld-est: #6f7b88; --msr-lo: #6b8299; --msr-hi: #9fe3ff; --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
     color-scheme: dark;
   }
 }
@@ -22,7 +22,7 @@
   --bg: #0e141b; --panel: #151d26; --fg: #e6ecf2; --muted: #97a3b0; --line: #273340; --accent: #5aa9ff;
   --ground: #121a22; --terrain-lo: #1b2b24; --terrain-hi: #46644b; --road-major: #8796a6; --road-minor: #34414f;
   --homes-lo: #34587f; --homes-hi: #86c0ff; --jobs-lo: #7a5a22; --jobs-hi: #ffb04d;
-  --bld-lo: #8d7ab8; --bld-hi: #e0c4ff; --bld-est: #6f7b88; --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
+  --bld-lo: #8d7ab8; --bld-hi: #e0c4ff; --bld-est: #6f7b88; --msr-lo: #6b8299; --msr-hi: #9fe3ff; --gain: #3fcf86; --loss: #ff6b6b; --amber: #ffbf3c; --neutral: #3b4856;
   color-scheme: dark;
 }
 html, body { height: 100%; }
@@ -109,7 +109,7 @@ ul.changes button:hover { background: var(--bg); }
     <div class="legend" id="legend"></div>
     <div class="row"><label for="vscale">Height exaggeration</label><input id="vscale" type="range" min="0.2" max="3" step="0.1" value="1"></div>
     <div class="row" id="terrainRow"><label for="tscale">Terrain exaggeration</label><input id="tscale" type="range" min="1" max="12" step="1" value="4"></div>
-    <div class="row" id="estRow" hidden><label for="showEst">Show estimated buildings</label><input id="showEst" type="checkbox" checked></div>
+    <div class="row" id="estRow" hidden><label for="showEst">Show guessed buildings</label><input id="showEst" type="checkbox" checked></div>
     <div class="row"><label for="showZones">Show zones</label><input id="showZones" type="checkbox" checked></div>
     <div id="bldBox" hidden>
       <h2>Tallest buildings on record</h2>
@@ -163,6 +163,7 @@ ul.changes button:hover { background: var(--bg); }
   }
   function unpack(B) {
     B.known.forEach(function (b) { b.g = outline(b.g, 0); });
+    B.measured = B.measured.map(function (a) { var h = a[0] / 10; return { g: outline(a, 1), h: h, s: Math.max(1, Math.round(h / B.storey)) }; });
     B.guessed = B.guessed.map(function (a) { return { g: outline(a, 1), s: a[0], h: a[0] * B.storey }; });
     return B;
   }
@@ -189,8 +190,9 @@ ul.changes button:hover { background: var(--bg); }
       state.metric = "buildings"; sync();
       var B = DATA.buildings;
       document.getElementById("bldNote").textContent = "Buildings shows the outlines on OpenStreetMap (© OpenStreetMap contributors, fetched " + B.fetched +
-        "). Only " + fmt(B.known.length) + " have a recorded storey count or height, shown in purple. The other " + fmt(B.guessed.length) +
-        " are estimates: houses, sheds and small buildings 1 storey, the rest 2. A storey is taken as " + B.storey + " m.";
+        "). Purple: " + fmt(B.known.length) + " with a storey count or height recorded there. Blue: " + fmt(B.measured.length) +
+        " measured from the 2025 laser survey (LINZ and Waikato partners, CC BY 4.0), to about half way up a sloped roof. Grey: " + fmt(B.guessed.length) +
+        " guessed (houses, sheds and small buildings 1 storey, the rest 2). A storey is taken as " + B.storey + " m, so storey counts from heights are approximate.";
     } else { document.querySelector('#metric button[data-v="buildings"]').hidden = true; }
     if (!DATA.terrain) document.getElementById("terrainRow").hidden = true;
     if (!DATA.plan) { document.getElementById("scenarioBox").hidden = true; }
@@ -302,15 +304,15 @@ ul.changes button:hover { background: var(--bg); }
 
   // Buildings are merged into one mesh per 1 km square and kind, so tens of thousands stay quick to draw and click.
   function buildBuildings() {
-    var tiles = {}, lo = col("--bld-lo"), hi = col("--bld-hi"), est = col("--bld-est");
-    function add(b, real) {
-      var key = (real ? "r" : "e") + Math.floor(b.g[0] / 1000) + "," + Math.floor(b.g[1] / 1000);
-      var t = tiles[key] || (tiles[key] = { real: real, pos: [], col: [], ground: [], up: [], starts: [], items: [] });
+    var tiles = {}, lo = col("--bld-lo"), hi = col("--bld-hi"), mlo = col("--msr-lo"), mhi = col("--msr-hi"), est = col("--bld-est");
+    function add(b, kind) {   // kind: r recorded, m measured, e estimated
+      var key = kind + Math.floor(b.g[0] / 1000) + "," + Math.floor(b.g[1] / 1000);
+      var t = tiles[key] || (tiles[key] = { kind: kind, pos: [], col: [], ground: [], up: [], starts: [], items: [] });
       var pts = [], area = 0, k;
       for (k = 0; k < b.g.length; k += 2) pts.push(new THREE.Vector2(b.g[k], b.g[k + 1]));
       for (k = 0; k < pts.length; k++) { var p = pts[k], q = pts[(k + 1) % pts.length]; area += p.x * q.y - q.x * p.y; }
       if (area < 0) pts.reverse();   // anticlockwise, so walls and roof face outwards
-      var c = mid(b.g), ground = gh(c.x, -c.z) + 1, color = real ? lerpCol(lo, hi, (b.s - 1) / 7) : est;
+      var c = mid(b.g), ground = gh(c.x, -c.z) + 1, color = kind === "r" ? lerpCol(lo, hi, (b.s - 1) / 7) : kind === "m" ? lerpCol(mlo, mhi, (b.h / DATA.buildings.storey - 1) / 4) : est;
       function v(p, top) {
         var up = top ? b.h * BX : -6;
         t.pos.push(p.x, ground + up * state.scale, -p.y); t.ground.push(ground); t.up.push(up);
@@ -328,16 +330,18 @@ ul.changes button:hover { background: var(--bg); }
         v(A, true); v(B, true); v(C, true);
       });
     }
-    DATA.buildings.known.forEach(function (b) { add(b, true); });
-    if (state.est) DATA.buildings.guessed.forEach(function (b) { add(b, false); });
-    var mat = { r: new THREE.MeshLambertMaterial({ vertexColors: true }), e: new THREE.MeshLambertMaterial({ vertexColors: true }) };
+    DATA.buildings.known.forEach(function (b) { add(b, "r"); });
+    DATA.buildings.measured.forEach(function (b) { add(b, "m"); });
+    if (state.est) DATA.buildings.guessed.forEach(function (b) { add(b, "e"); });
+    var mat = {};
+    ["r", "m", "e"].forEach(function (k) { mat[k] = new THREE.MeshLambertMaterial({ vertexColors: true }); });
     Object.keys(tiles).forEach(function (key) {
       var t = tiles[key], g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(t.pos, 3));
       g.setAttribute("color", new THREE.Float32BufferAttribute(t.col, 3));
       g.computeVertexNormals();
       var m = new THREE.Mesh(g, mat[key.charAt(0)]);
-      m.userData = { real: t.real, items: t.items, starts: t.starts, ground: t.ground, up: t.up };
+      m.userData = { kind: t.kind, items: t.items, starts: t.starts, ground: t.ground, up: t.up };
       buildingGroup.add(m); meshes.push(m);
     });
   }
@@ -402,7 +406,7 @@ ul.changes button:hover { background: var(--bg); }
     var el = document.getElementById("legend"), h;
     document.getElementById("estRow").hidden = state.metric !== "buildings";
     if (state.metric === "buildings") {
-      h = '<div class="ramp" style="background:linear-gradient(90deg,' + css(col("--bld-lo")) + ',' + css(col("--bld-hi")) + ')"></div><div class="ends"><span>1 storey</span><span>8+ storeys (recorded)</span></div><div class="keys"><span><i style="background:' + css(col("--bld-est")) + '"></i>Estimated height</span></div><p class="sub">Heights drawn ' + BX + '× taller than life at the middle slider setting.</p>';
+      h = '<div class="ramp" style="background:linear-gradient(90deg,' + css(col("--bld-lo")) + ',' + css(col("--bld-hi")) + ')"></div><div class="ends"><span>1 storey</span><span>taller</span></div><div class="keys"><span><i style="background:' + css(col("--bld-hi")) + '"></i>Recorded</span><span><i style="background:' + css(col("--msr-hi")) + '"></i>Measured</span><span><i style="background:' + css(col("--bld-est")) + '"></i>Guessed</span></div><p class="sub">Heights drawn ' + BX + '× taller than life at the middle slider setting.</p>';
     } else if (state.metric === "change") {
       h = '<div class="keys"><span><i style="background:' + css(col("--gain")) + '"></i>Gains people</span><span><i style="background:' + css(col("--loss")) + '"></i>Loses people</span><span><i style="background:' + css(col("--neutral")) + '"></i>No change</span></div><p class="sub">Height: ' + KD + ' m per person moved.</p>';
     } else {
@@ -480,7 +484,11 @@ ul.changes button:hover { background: var(--bg); }
     if (!hit) { tip.style.display = "none"; return; }
     if (hit.object.userData.items) {
       var bd = buildingAt(hit.object.userData, hit.faceIndex), n = "<span class='num'>" + bd.s + "</span> " + (bd.s === 1 ? "storey" : "storeys");
-      if (!hit.object.userData.real) {
+      if (hit.object.userData.kind === "m") {
+        showTip(e, "<b>Building</b><span class='num'>" + bd.h.toFixed(1) + "</span> m, about " + n + "<br><span class='sub'>Measured by laser survey, 2025</span>");
+        return;
+      }
+      if (hit.object.userData.kind === "e") {
         showTip(e, "<b>Building</b>About " + n + "<br><span class='sub'>Estimate: nothing recorded on OpenStreetMap</span>");
         return;
       }
