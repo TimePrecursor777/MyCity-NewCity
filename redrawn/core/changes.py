@@ -164,6 +164,45 @@ class MovePeople(Change):
         return {"zones": [self.src, self.dst]}
 
 
+@register("change", "move_district")
+@dataclass
+class MoveDistrict(Change):
+    """Shift residents or jobs from one district to another, spread over the zones in each.
+
+    A district is a block of neighbouring zones (see `districts`). One change moves many
+    small amounts at once, so its effect is large compared with solver noise and the space of
+    choices is small enough for different seeds to find the same ones.
+    """
+    commutes = True
+    src_name: str = ""
+    dst_name: str = ""
+    what: str = "population"
+    transfers: list = field(default_factory=list)    # [(src zone id, dst zone id, amount)]
+
+    @property
+    def amount(self):
+        return sum(t[2] for t in self.transfers)
+
+    def apply(self, city):
+        for s, d, a in self.transfers:
+            city.zones[s].__dict__[self.what] -= a
+            city.zones[d].__dict__[self.what] += a
+        city.touch_zones()
+    def revert(self, city):
+        for s, d, a in self.transfers:
+            city.zones[s].__dict__[self.what] += a
+            city.zones[d].__dict__[self.what] -= a
+        city.touch_zones()
+    def cost_nzd(self, city):
+        return sum(COSTS["rezone_per_ha"] * min(city.zones[d].area_m2 / 10_000, 50) * 0.1 for _, d, _ in self.transfers)
+    def describe(self, city):
+        noun = "residents" if self.what == "population" else "jobs"
+        return f"Plan for {self.amount:,.0f} {noun} in the {self.dst_name} district instead of the {self.src_name} district"
+    def targets(self):
+        return {"zones": sorted({t[0] for t in self.transfers} | {t[1] for t in self.transfers}),
+                "districts": [self.src_name, self.dst_name]}
+
+
 @register("change", "roadworks")
 @dataclass
 class Roadworks(Change):

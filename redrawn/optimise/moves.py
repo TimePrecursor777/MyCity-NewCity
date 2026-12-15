@@ -13,7 +13,7 @@ import math
 import numpy as np
 from scipy.sparse.csgraph import connected_components
 
-from ..core.changes import AddRoad, MovePeople, RemoveRoad, SetLanes, SetSpeed, Change
+from ..core.changes import AddRoad, MoveDistrict, MovePeople, RemoveRoad, SetLanes, SetSpeed, Change
 from ..core.city import City
 from ..core.registry import register
 
@@ -209,3 +209,85 @@ class RelocateMove(MovePeopleMove):
     def propose(self, city, rng):
         self.share = float(rng.uniform(0.25, 0.5))
         return super().propose(city, rng)
+
+
+DISTRICT_M = 2000.0
+
+
+def districts(city: City, size_m: float = DISTRICT_M, min_zones: int = 5) -> dict[str, list]:
+    """Group internal zones into districts: square blocks `size_m` wide, small blocks merged into the
+    nearest big one. Names are the largest zone's name, so they are stable between runs."""
+    zs = [z for z in city.zones.values() if z.kind == "internal"]
+    cells: dict = {}
+    for z in zs:
+        cells.setdefault((int(z.x // size_m), int(z.y // size_m)), []).append(z)
+    big = {k: v for k, v in cells.items() if len(v) >= min_zones}
+    if not big:
+        big = cells
+    for k, v in cells.items():
+        if k not in big:
+            near = min(big, key=lambda b: (b[0] - k[0]) ** 2 + (b[1] - k[1]) ** 2)
+            big[near] = big[near] + v
+    out = {}
+    for k, v in big.items():
+        lead = max(v, key=lambda z: (z.population + z.jobs, -z.id))
+        out[lead.name.split(" (")[0]] = v
+    return out
+
+
+@register("move", "district")
+class DistrictMove(Move):
+    """Move 3-12% of a district's homes or jobs to another district, spread over the zones in each."""
+    scale = "suburb"
+    SHARES = (0.03, 0.06, 0.12)
+
+    def __init__(self, jobs_prob=0.3):
+        self.jobs_prob = jobs_prob
+        self._cache = None
+
+    def _districts(self, city):
+        key = (id(city), len(city.zones))
+        if not self._cache or self._cache[0] != key:
+            self._cache = (key, districts(city))
+        return self._cache[1]
+
+    def propose(self, city, rng):
+        ds = self._districts(city)
+        names = sorted(ds)
+        what = "jobs" if rng.random() < self.jobs_prob else "population"
+        a, b = rng.choice(len(names), 2, replace=False)
+        sn, dn = names[a], names[b]
+        src = [z for z in ds[sn] if not z.protected and z.land_use != "green"]
+        dst = [z for z in ds[dn] if not z.protected and z.land_use != "green"]
+        tot = sum(getattr(z, what) for z in src)
+        if not src or not dst or tot < 100:
+            return None
+        if what == "population":
+            room = {z.id: max(z.max_density_pph * z.area_m2 / 10_000 - z.population, 0) for z in dst}
+        else:
+            room = {z.id: (max(z.max_jobs - z.jobs, 0) if z.max_jobs is not None else 1e9) for z in dst}
+        want = min(tot * float(rng.choice(self.SHARES)), sum(room.values()))
+        if want < 50:
+            return None
+        take = {z.id: getattr(z, what) / tot * want for z in src}
+        rsum = sum(room.values())
+        give = {z.id: min(room[z.id], want * room[z.id] / rsum) for z in dst}
+        gtot = sum(give.values())
+        if gtot < 50:
+            return None
+        transfers, i = [], 0
+        si = sorted(take)
+        for d in sorted(give):                       # pair up sources and destinations proportionally
+            need = give[d]
+            while need > 0.5 and i < len(si):
+                x = min(take[si[i]], need)
+                if x >= 1:
+                    transfers.append((si[i], d, round(x)))
+                take[si[i]] -= x
+                need -= x
+                if take[si[i]] < 0.5:
+                    i += 1
+        transfers = [t for t in transfers if t[2] >= 1]
+        if not transfers:
+            return None
+        return MoveDistrict(src_name=sn, dst_name=dn, what=what, transfers=transfers)

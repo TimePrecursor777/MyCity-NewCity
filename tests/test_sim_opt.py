@@ -108,3 +108,20 @@ def test_job_capacity_limits_moves_and_metric(small_city):
     for _ in range(50):
         ch = mv.propose(small_city, rng)
         assert ch is None or small_city.zones[ch.dst].jobs + ch.amount <= small_city.zones[ch.dst].max_jobs
+
+
+def test_district_move_conserves_totals_and_reverts(small_city):
+    import numpy as np
+    from redrawn.optimise.moves import DistrictMove, districts
+    ds = districts(small_city, size_m=500, min_zones=1)
+    assert len(ds) >= 2
+    mv = DistrictMove()
+    mv._cache = ((id(small_city), len(small_city.zones)), ds)
+    rng = np.random.default_rng(1)
+    ch = next((c for c in (mv.propose(small_city, rng) for _ in range(200)) if c), None)
+    assert ch is not None and ch.amount > 0
+    before = {z.id: (z.population, z.jobs) for z in small_city.zones.values()}
+    ch.apply(small_city)
+    assert abs(sum(z.population + z.jobs for z in small_city.zones.values()) - sum(a + b for a, b in before.values())) < 1e-6
+    ch.revert(small_city)
+    assert {z.id: (z.population, z.jobs) for z in small_city.zones.values()} == before
