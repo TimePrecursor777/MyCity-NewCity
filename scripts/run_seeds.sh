@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # Run the rebuild optimiser for several seeds, one after another, each using all workers.
-# Usage: scripts/run_seeds.sh "3 4 5 6" [workers] [attempts]
-# Logs and plans go to runs/ (not committed). Safe to re-run after a crash: finished seeds are
+# Usage: scripts/run_seeds.sh "3 4 5 6" [workers] [attempts] [extra optimise flags, e.g. --districts] [run dir]
+# Logs and plans go to $RUNS/ (not committed). Safe to re-run after a crash: finished seeds are
 # skipped and an interrupted seed resumes from its checkpoint.
 set -u
 SEEDS=${1:?usage: run_seeds.sh "3 4 5 6" [workers] [attempts]}
 WORKERS=${2:-12}
 ATTEMPTS=${3:-100}
+EXTRA=${4:---rebuild}
+RUNS=${5:-runs}
 BASE=data/hamilton/hamilton_2023_baseline.city.json.gz
-mkdir -p runs
+mkdir -p "$RUNS"
 for s in $SEEDS; do
-  if [ -f "runs/plan_seed$s.city.json.gz" ]; then echo "seed $s already done"; continue; fi
+  if [ -f "$RUNS/plan_seed$s.city.json.gz" ]; then echo "seed $s already done"; continue; fi
   echo "seed $s starting $(date +%T)"
-  python -m redrawn optimise "$BASE" --iterations "$ATTEMPTS" --seed "$s" --rebuild \
-    --workers "$WORKERS" --gap 1e-2 --checkpoint "runs/ck_seed$s.pkl" --resume \
-    --out "runs/plan_seed$s.city.json.gz" >> "runs/seed$s.log" 2>&1
-  echo "seed $s finished $(date +%T): $(grep -m1 '^Search score' runs/seed$s.log)"
+  python -m redrawn optimise "$BASE" --iterations "$ATTEMPTS" --seed "$s" $EXTRA \
+    --workers "$WORKERS" --gap 1e-2 --checkpoint "$RUNS/ck_seed$s.pkl" --resume \
+    --out "$RUNS/plan_seed$s.city.json.gz" >> "$RUNS/seed$s.log" 2>&1
+  echo "seed $s finished $(date +%T): $(grep -m1 '^Search score' $RUNS/seed$s.log)"
 done
 echo "== summary =="
-grep -H "^Search score" runs/seed*.log
+grep -H "^Search score" $RUNS/seed*.log
