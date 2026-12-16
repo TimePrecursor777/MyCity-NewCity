@@ -9,7 +9,7 @@ WORKERS=${2:-12}
 ATTEMPTS=${3:-100}
 EXTRA=${4:---rebuild}
 RUNS=${5:-runs}
-BASE=data/hamilton/hamilton_2023_baseline.city.json.gz
+BASE=${BASE:-data/hamilton/hamilton_2023_baseline.city.json.gz}   # set BASE to start from another city, e.g. a consensus plan
 mkdir -p "$RUNS"
 for s in $SEEDS; do
   if [ -f "$RUNS/plan_seed$s.city.json.gz" ]; then echo "seed $s already done"; continue; fi
