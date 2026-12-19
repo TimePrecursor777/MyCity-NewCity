@@ -68,6 +68,7 @@ def main():
         else:
             out[name] = simulate(path, x0, y0)
             cache.write_text(json.dumps(out[name]), encoding="utf-8")
+    out["planTag"] = Path(a.plan).name.split(".")[0]
     Path(a.out).write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"{a.out}: {Path(a.out).stat().st_size / 1e6:.1f} MB, "
           f"{len(out['today']['roads'])} roads today, {len(out['plan']['roads'])} under the plan")
