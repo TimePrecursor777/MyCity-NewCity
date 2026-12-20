@@ -96,6 +96,7 @@ ul.changes button:hover { background: var(--bg); }
         <button data-v="today" aria-pressed="true">Today</button>
         <button data-v="plan" aria-pressed="false">Plan</button>
       </div>
+      <select id="planPick" aria-label="Which plan" hidden style="margin-top:6px;width:100%"></select>
       <p class="sub" id="planLabel" style="margin-top:6px"></p>
     </div>
     <div>
@@ -204,7 +205,24 @@ ul.changes button:hover { background: var(--bg); }
     } else { document.querySelector('#metric button[data-v="buildings"]').hidden = true; }
     if (!DATA.terrain) document.getElementById("terrainRow").hidden = true;
     if (!DATA.plan) { document.getElementById("scenarioBox").hidden = true; }
-    else { document.getElementById("planLabel").textContent = DATA.plan.label || ""; }
+    else {
+      if (!DATA.plans) DATA.plans = [DATA.plan];
+      var pick = document.getElementById("planPick");
+      if (DATA.plans.length > 1) {
+        pick.hidden = false;
+        DATA.plans.forEach(function (pl, k) { var o = document.createElement("option"); o.value = k; o.textContent = pl.label || ("Plan " + (k + 1)); pick.appendChild(o); });
+        // the consensus plan, when there is one, is the one to look at first
+        var c = DATA.plans.findIndex(function (pl) { return /consensus/i.test(pl.label + " " + (pl.tag || "")); });
+        pick.value = c < 0 ? 0 : c; DATA.plan = DATA.plans[+pick.value];
+        pick.addEventListener("change", function () {
+          DATA.plan = DATA.plans[+pick.value]; tip.style.display = "none"; sync();
+          if (state.metric === "traffic" && !planTraffic()) { state.metric = "change"; sync(); }
+          document.getElementById("planLabel").textContent = DATA.plan.label || "";
+          build(); render();
+        });
+      }
+      document.getElementById("planLabel").textContent = DATA.plan.label || "";
+    }
     if (DATA.traffic) document.getElementById("hour").max = DATA.traffic.today.hours.length - 1;
     else document.querySelector('#metric button[data-v="traffic"]').hidden = true;
     wire(); resize(); resetView(); build(); render();
@@ -313,7 +331,13 @@ ul.changes button:hover { background: var(--bg); }
     legend(); planPanel(); bldPanel(); trafficPanel();
   }
 
-  function traffic() { return DATA.traffic[state.scenario === "plan" ? "plan" : "today"]; }
+  // the plan's traffic is only valid for the plan it was simulated for (older files carry no tag: the first plan)
+  function planTraffic() {
+    var T = DATA.traffic; if (!T || !T.plan) return null;
+    var tag = T.planTag || (DATA.plans && DATA.plans[0] && DATA.plans[0].tag);
+    return !tag || !DATA.plan.tag || tag === DATA.plan.tag ? T.plan : null;
+  }
+  function traffic() { return state.scenario === "plan" ? (planTraffic() || DATA.traffic.today) : DATA.traffic.today; }
   function busyColour(v) { return col(v >= 100 ? "--loss" : v >= 80 ? "--jobs-hi" : v >= 50 ? "--amber" : "--gain"); }
   // one mesh for all roads: width follows vehicles per hour, colour follows how full the road is
   function buildTraffic() {
@@ -346,7 +370,9 @@ ul.changes button:hover { background: var(--bg); }
     var T = DATA.traffic, h = state.hour, now = traffic().summary[h];
     document.getElementById("hourLabel").textContent = clock(traffic().hours[h]);
     var text = "Average delay per car trip: " + now.delay.toFixed(1) + " min. Time spent driving: " + fmt(now.vh) + " vehicle hours.";
-    if (state.scenario === "plan") {
+    if (state.scenario === "plan" && !planTraffic()) {
+      text += " Traffic has not been simulated for this plan yet, so this is today's traffic (run scripts/export_traffic.py --plan for it).";
+    } else if (state.scenario === "plan") {
       var was = T.today.summary[h], d = now.vh - was.vh;
       text += " Today: " + was.delay.toFixed(1) + " min and " + fmt(was.vh) + " hours (" + signed(d) + " with the plan).";
     }
@@ -530,6 +556,8 @@ ul.changes button:hover { background: var(--bg); }
     });
     var chg = document.querySelector('#metric button[data-v="change"]');
     chg.disabled = state.scenario !== "plan";
+    var plan = state.scenario === "plan" && DATA.traffic && DATA.plan && !planTraffic();
+    document.querySelector('#metric button[data-v="traffic"]').title = plan ? "Not simulated for this plan: shows today's traffic" : "";
     if (state.scenario !== "plan" && state.metric === "change") { state.metric = DATA.buildings ? "buildings" : "homes"; sync(); }
   }
 
