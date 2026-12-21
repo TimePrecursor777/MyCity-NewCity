@@ -19,6 +19,7 @@
 | `consensus_plan.py` | Combine several seeds' plans: keep a zone's change only if a majority of plans agree on its direction, conserve totals, score at full accuracy (`scripts/consensus_plan.py BASE OUT PLAN1 PLAN2 ...`) |
 | `score_plan.py` | Score plan cities against the baseline at full accuracy (`scripts/score_plan.py BASE PLAN...`), for plans optimised from different starting cities |
 | `update_viewer_plans.sh` | Put several plans (e.g. seed 1 and the consensus plan) into the 3D viewer's plan picker: `scripts/update_viewer_plans.sh "Seed 1=data/hamilton/plan_rebuild_seed1.city.json.gz" "Consensus plan=runs/consensus.city.json.gz"`; traffic for a plan needs `export_traffic.py --plan` |
+| `bench_cores.py` | Time the traffic model on 1 core vs many and check the answers match (`--procs auto --day`); cores are chosen with `--procs N` or `REDRAWN_PROCS` on `model`, `optimise`, `day` and `export_traffic.py` |
 | `nzta_tms_extract.py` | Rebuild the NZTA weekday peak-hour table from the 1.7 GB quarter-hourly zip |
 
 Rules: run heavy jobs one at a time (parallel runs exhausted memory once); add a script here whenever a task is done more than twice.

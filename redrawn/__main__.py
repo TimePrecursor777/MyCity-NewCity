@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 
@@ -60,7 +61,12 @@ def main(argv=None):
     s.add_argument("city", nargs="?"); s.add_argument("--evals", type=int, default=80)
     s.add_argument("--bd-zip", help="Stats NZ business demography zip (downloaded if missing)")
     s.add_argument("--refresh", action="store_true", help="re-download council data")
+    for name in ("model", "optimise", "day"):
+        sub.choices[name].add_argument("--procs", default=None, help='CPU cores for traffic solves ("auto" = all; default 1, or REDRAWN_PROCS). '
+                                       'With optimise, also the cores used for the baseline and the final full-accuracy check')
     a = p.parse_args(argv)
+    from .core import parallel
+    parallel.set_procs(getattr(a, "procs", None) or os.environ.get("REDRAWN_PROCS"))
     load_plugins()
 
     if a.cmd == "ui":
