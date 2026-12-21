@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..core import parallel
 from ..core.changes import Change, Roadworks
 from ..core.city import City
 from ..demand.gravity import HOURLY_PROFILE
@@ -67,22 +68,26 @@ class DaySimulation:
         self.ev.fixed_demand = base.demand
         day = DayResult()
         try:
-            for k, h in enumerate(self.hours):
-                scale = float(HOURLY_PROFILE[h] / HOURLY_PROFILE[self.peak])
-                act = self.active(h)
-                for e in act:
-                    e.apply(city)
-                try:
-                    run = self.ev.run(city, od_scale=scale)
-                finally:
-                    for e in reversed(act):
-                        e.revert(city)
-                day.hours.append(self._summarise(h, scale, run, [e.describe(city) for e in act]))
-                if progress:
+            # Hours do not depend on each other, so with several cores they run side by side.
+            day.hours = parallel.fork_map(_run_hour, list(self.hours), (self, city))
+            if progress:
+                for k, h in enumerate(self.hours):
                     progress(k + 1, len(self.hours), h)
         finally:
             self.ev.fixed_demand = None
         return day
+
+    def _hour(self, city: City, h: int) -> "HourResult":
+        scale = float(HOURLY_PROFILE[h] / HOURLY_PROFILE[self.peak])
+        act = self.active(h)
+        for e in act:
+            e.apply(city)
+        try:
+            run = self.ev.run(city, od_scale=scale)
+        finally:
+            for e in reversed(act):
+                e.revert(city)
+        return self._summarise(h, scale, run, [e.describe(city) for e in act])
 
     @staticmethod
     def _summarise(h, scale, run: ModelRun, events) -> HourResult:
@@ -92,3 +97,8 @@ class DaySimulation:
         trips = max(float(run.demand.od.sum() * scale), 1e-9)
         return HourResult(h, scale, a.vehicle_hours, a.vehicle_km, delay / trips / 60.0,
                           run.road_values(a.vc, "max"), run.road_values(a.flow, "sum"), events, a.gap)
+
+
+def _run_hour(ctx, h: int) -> HourResult:
+    sim, city = ctx
+    return sim._hour(city, h)
