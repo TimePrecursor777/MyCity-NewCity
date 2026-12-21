@@ -1,7 +1,10 @@
 #!/usr/bin/env python
 """Export Hamilton (and optionally one optimiser plan) to compact JSON for the 3D viewer.
 
-Usage: python scripts/export_3d.py [--plan PLAN.city.json.gz --label "text"] [--out web/city3d/data.json]
+Usage: python scripts/export_3d.py [--plan PLAN.city.json.gz --label "text"]... [--out web/city3d/data.json]
+
+--plan and --label can be repeated (label i goes with plan i); the viewer then offers a plan picker.
+Each plan is tagged with its file name, so traffic.json (see export_traffic.py) is matched to the right one.
 """
 import argparse
 import json
@@ -19,8 +22,8 @@ BASE = "data/hamilton/hamilton_2023_baseline.city.json.gz"
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default=BASE)
-    ap.add_argument("--plan")
-    ap.add_argument("--label", default="")
+    ap.add_argument("--plan", action="append", default=[])
+    ap.add_argument("--label", action="append", default=[])
     ap.add_argument("--out", default="web/city3d/data.json")
     a = ap.parse_args()
     base = City.load(a.base)
@@ -52,8 +55,9 @@ def main():
         pts = road_pts(base.network, r)
         if inside(pts):
             out["roads"].setdefault(r.kind, []).append(flat(pts))
-    if a.plan:
-        plan = City.load(a.plan)
+    out["plans"] = []
+    for n, path in enumerate(a.plan):
+        plan = City.load(path)
         zc, new, closed, speed = {}, [], [], []
         for z in zs:
             q = plan.zones.get(z.id)
@@ -69,7 +73,10 @@ def main():
         for rid, b in base.network.roads.items():
             if rid not in plan.network.roads:
                 closed.append({"p": flat(road_pts(base.network, b)), "n": b.name or ""})
-        out["plan"] = {"label": a.label, "zones": zc, "new": new, "closed": closed, "speed": speed}
+        label = a.label[n] if n < len(a.label) else Path(path).name.split(".")[0]
+        out["plans"].append({"label": label, "tag": Path(path).name.split(".")[0],
+                             "zones": zc, "new": new, "closed": closed, "speed": speed})
+    out["plan"] = out["plans"][0] if out["plans"] else None
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, separators=(",", ":")))
     print(f"{a.out}: {Path(a.out).stat().st_size/1e6:.2f} MB, {len(out['zones'])} zones, "
