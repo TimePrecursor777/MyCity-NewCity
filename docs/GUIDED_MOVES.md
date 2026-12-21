@@ -23,3 +23,6 @@ Homes: seeds 4-6 match closely, seed 3 differs (+0.3 to +0.4). Scores -27.8 to -
 Roads: **0 road changes accepted in any seed.** Road proposals were made but one change is kept per batch, and each job move gained 1 to 6.7 points while a road gained about 0.6 or less, so roads lost every batch.
 
 Fix: a second, roads-only stage (`--roads`, `scripts/road_stage.sh`) run from each seed's plan, and guided road moves now work down the ranked list without re-proposing the same road.
+
+## Result of the roads-only stage (4 seeds, 60 attempts each, 21 Dec)
+Each seed gained only 0.4 to 0.6 points on top of its -28 to -30 plan, with 2-4 road changes kept (almost all new local links, no new arterials; 3 lane/speed changes appeared in one seed each). Link 437-1147/1148 is in all 4 plans (1147 and 1148 are probably neighbouring nodes); 307-7435 is in 2. Cost $3.6M-8.5M per plan. So roads now appear and one repeats, but road effects are small next to moving jobs, so seeds agree on only about one road.
