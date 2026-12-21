@@ -11,19 +11,9 @@ the single-seed plans' scores. Prints what was kept and writes OUT plus OUT.cons
 import json, sys
 
 
-def main(argv):
-    min_seeds = None
-    score = True
-    if "--min-seeds" in argv:
-        i = argv.index("--min-seeds"); min_seeds = int(argv[i + 1]); argv = argv[:i] + argv[i + 2:]
-    if "--no-score" in argv:
-        score = False; argv.remove("--no-score")
-    base_path, out, plans = argv[0], argv[1], argv[2:]
-    from redrawn.core.registry import load_builtins; load_builtins()
-    from redrawn.core.city import City
-    base = City.load(base_path)
-    cities = [City.load(p) for p in plans]
-    k = min_seeds or (len(plans) // 2 + 1)
+def combine(base, cities, k, shrink=True):
+    """Apply to `base` the zone changes at least k of `cities` agree on; return them.
+    shrink=True scales each change by the share of plans that agree."""
     kept = {}
     for what in ("population", "jobs"):
         deltas = {}
@@ -37,7 +27,7 @@ def main(argv):
             for sign in (1, -1):
                 same = [d for d in ds if d * sign > 0]
                 if len(same) >= k:
-                    agreed[zid] = sum(same) / len(plans)      # shrink by the share of plans that agree
+                    agreed[zid] = sum(same) / (len(cities) if shrink else len(same))
         up = sum(v for v in agreed.values() if v > 0)
         down = -sum(v for v in agreed.values() if v < 0)
         if up > 0 and down > 0:
@@ -50,6 +40,23 @@ def main(argv):
             z = base.zones[zid]
             setattr(z, what, getattr(z, what) + v)
     base.touch_zones() if hasattr(base, "touch_zones") else None
+    return kept
+
+
+def main(argv):
+    min_seeds = None
+    score = True
+    if "--min-seeds" in argv:
+        i = argv.index("--min-seeds"); min_seeds = int(argv[i + 1]); argv = argv[:i] + argv[i + 2:]
+    if "--no-score" in argv:
+        score = False; argv.remove("--no-score")
+    base_path, out, plans = argv[0], argv[1], argv[2:]
+    from redrawn.core.registry import load_builtins; load_builtins()
+    from redrawn.core.city import City
+    base = City.load(base_path)
+    cities = [City.load(p) for p in plans]
+    k = min_seeds or (len(plans) // 2 + 1)
+    kept = combine(base, cities, k)
     for what, a in kept.items():
         print(f"{what}: {len(a)} zones kept (need {k} of {len(plans)} plans to agree), "
               f"{sum(abs(v) for v in a.values()) / 2:,.0f} moved")
