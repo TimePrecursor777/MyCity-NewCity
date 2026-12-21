@@ -256,7 +256,10 @@ class DistrictMove(Move):
         names = sorted(ds)
         what = "jobs" if rng.random() < self.jobs_prob else "population"
         a, b = rng.choice(len(names), 2, replace=False)
-        sn, dn = names[a], names[b]
+        return self.build(city, ds, names[a], names[b], what, float(rng.choice(self.SHARES)))
+
+    def build(self, city, ds, sn, dn, what, share):
+        """The MoveDistrict that shifts `share` of district `sn`'s homes or jobs to district `dn`, or None."""
         src = [z for z in ds[sn] if not z.protected and z.land_use != "green"]
         dst = [z for z in ds[dn] if not z.protected and z.land_use != "green"]
         tot = sum(getattr(z, what) for z in src)
@@ -266,7 +269,7 @@ class DistrictMove(Move):
             room = {z.id: max(z.max_density_pph * z.area_m2 / 10_000 - z.population, 0) for z in dst}
         else:
             room = {z.id: (max(z.max_jobs - z.jobs, 0) if z.max_jobs is not None else 1e9) for z in dst}
-        want = min(tot * float(rng.choice(self.SHARES)), sum(room.values()))
+        want = min(tot * share, sum(room.values()))
         if want < 50:
             return None
         take = {z.id: getattr(z, what) / tot * want for z in src}
@@ -291,3 +294,196 @@ class DistrictMove(Move):
         if not transfers:
             return None
         return MoveDistrict(src_name=sn, dst_name=dn, what=what, transfers=transfers)
+
+
+# ---------------------------------------------------------------------------------------------
+# Guided moves. Random proposals almost never repeat between seeds: a run tries only ~100 edits out
+# of thousands of possible job moves and new roads, so two seeds rarely pick the same ones. Guided
+# moves rank every candidate with a cheap estimate (no traffic model) and pick from the top few,
+# so seeds are drawn to the same promising changes. The real score still decides what is kept.
+# ---------------------------------------------------------------------------------------------
+def _pick_ranked(ranked, rng, top=8):
+    """Pick one of the best `top` candidates, the best most often."""
+    top = ranked[:top]
+    if not top:
+        return None
+    w = 1.0 / (np.arange(len(top)) + 1.0) ** 2
+    return top[rng.choice(len(top), p=w / w.sum())]
+
+
+class _StaticProxy:
+    """Cheap score of a transfer of homes or jobs, from the metrics that need no traffic run
+    (density, jobs-and-homes balance, sprawl, density and job-capacity limits). Weights and
+    scale come from the optimiser's objective."""
+
+    def __init__(self, city, objective):
+        self.zs = [z for z in city.zones.values() if z.kind != "external"]
+        self.idx = {z.id: i for i, z in enumerate(self.zs)}
+        xy = np.array([[z.x, z.y] for z in self.zs])
+        self.xy = xy
+        rad = getattr(objective.metrics.get("balance"), "radius", 2000.0)
+        d = np.hypot(xy[:, None, 0] - xy[None, :, 0], xy[:, None, 1] - xy[None, :, 1])
+        self.near = (d <= rad).astype(np.float32)
+        self.area_ha = np.array([max(z.area_m2 / 10_000, 1e-9) for z in self.zs])
+        self.cap_pop = np.array([z.max_density_pph * z.area_m2 / 10_000 for z in self.zs])
+        self.cap_jobs = np.array([z.max_jobs if z.max_jobs is not None else np.inf for z in self.zs])
+        self.w = objective.weights
+        self.base = objective.baseline
+
+    def _vals(self, pop, jobs):
+        v = {}
+        if "compactness" in self.w:
+            v["compactness"] = float(np.dot(pop, pop / self.area_ha) / max(pop.sum(), 1))
+        if "balance" in self.w:
+            J, P = self.near @ jobs, self.near @ pop
+            ratio = jobs.sum() / max(pop.sum(), 1)
+            mism = np.abs(J - ratio * P) / np.maximum(J + ratio * P, 1.0)
+            v["balance"] = float(np.dot(mism, pop) / max(pop.sum(), 1) * 100)
+        if "sprawl" in self.w:
+            cx, cy = (self.xy * jobs[:, None]).sum(0) / max(jobs.sum(), 1)
+            dist = np.hypot(self.xy[:, 0] - cx, self.xy[:, 1] - cy) / 1000
+            v["sprawl"] = float(np.dot(dist, pop) / max(pop.sum(), 1))
+        if "overcrowding" in self.w:
+            v["overcrowding"] = float(np.maximum(pop - self.cap_pop, 0).sum())
+        if "jobs_over_capacity" in self.w:
+            v["jobs_over_capacity"] = float(np.maximum(jobs - self.cap_jobs, 0).sum())
+        return v
+
+    def state(self):
+        return (np.array([z.population for z in self.zs], float), np.array([z.jobs for z in self.zs], float))
+
+    def gain(self, pop, jobs, cur, ch):
+        """Estimated score change (negative = better) if `ch` were applied; `cur` = self._vals(pop, jobs)."""
+        p, j = pop.copy(), jobs.copy()
+        tgt = p if ch.what == "population" else j
+        for s, d, a in ch.transfers:
+            tgt[self.idx[s]] -= a
+            tgt[self.idx[d]] += a
+        new = self._vals(p, j)
+        total = 0.0
+        for n, v in new.items():
+            b = self.base.get(n, cur[n])
+            denom = abs(b) if abs(b) > 1e-9 else {"overcrowding": 1000.0, "jobs_over_capacity": 1000.0}.get(n, 1.0)
+            pct = (v - cur[n]) / denom * 100
+            hi = n in ("compactness",)
+            total += self.w[n] * (-pct if hi else pct)
+        return total
+
+
+@register("move", "guided_district")
+class GuidedDistrictMove(DistrictMove):
+    """District moves of homes and jobs, picked from the best few by the cheap estimate.
+
+    Jobs and homes are both ranked, then a pick is made from the best few of each kind."""
+    def __init__(self, jobs_prob=0.45, shares=(0.03, 0.06, 0.12)):
+        super().__init__(jobs_prob)
+        self.shares = shares
+        self.objective = None
+        self._proxy = None
+        self._ranked = None
+
+    def bind(self, objective):
+        self.objective = objective
+
+    def _rank(self, city):
+        if self._proxy is None:
+            self._proxy = _StaticProxy(city, self.objective)
+        px = self._proxy
+        pop, jobs = px.state()
+        key = hash((pop.tobytes(), jobs.tobytes()))
+        if self._ranked and self._ranked[0] == key:
+            return self._ranked[1]
+        cur = px._vals(pop, jobs)
+        ds = self._districts(city)
+        names = sorted(ds)
+        out = {"population": [], "jobs": []}
+        for what in out:
+            for sn in names:
+                for dn in names:
+                    if sn == dn:
+                        continue
+                    for sh in self.shares:
+                        ch = self.build(city, ds, sn, dn, what, sh)
+                        if ch is not None:
+                            out[what].append((px.gain(pop, jobs, cur, ch), ch))
+            out[what].sort(key=lambda t: t[0])
+        self._ranked = (key, out)
+        return out
+
+    def propose(self, city, rng):
+        if self.objective is None:
+            return super().propose(city, rng)
+        ranked = self._rank(city)
+        what = "jobs" if rng.random() < self.jobs_prob else "population"
+        pick = _pick_ranked(ranked[what], rng)
+        return pick[1] if pick else None
+
+
+class _GuidedRoad(Move):
+    """Candidate new roads ranked by metres of detour saved, weighted by how busy the two ends are."""
+    kind = "local"
+    min_m, max_m, detour_ratio = 120, 700, 2.5
+    busy_only = False
+
+    def __init__(self):
+        self._ranked = None
+
+    def _candidates(self, city):
+        net = city.network
+        key = (id(city), net.version)
+        if self._ranked and self._ranked[0] == key:
+            return self._ranked[1]
+        from scipy.spatial import cKDTree
+        busy = {"arterial", "collector", "trunk"}
+        if self.busy_only:
+            ends = {n for r in net.roads.values() if r.kind in busy and r.drive for n in (r.u, r.v)}
+        else:
+            ends = set(net.nodes)
+        nodes = [net.nodes[i] for i in sorted(ends) if net.nodes[i].kind == "junction"]
+        zs = [z for z in city.zones.values() if z.kind == "internal"]
+        tree = cKDTree(np.array([[z.x, z.y] for z in zs]))
+        act = np.array([z.population + z.jobs for z in zs], float)
+        cn = net.compile()
+        xy = np.array([[n.x, n.y] for n in nodes])
+        ntree = cKDTree(xy)
+        _, zi = tree.query(xy)
+        w = np.sqrt(act[zi] + 1.0)
+        cand = []
+        for ai, a in enumerate(nodes):
+            near = [bi for bi in ntree.query_ball_point(xy[ai], self.max_m) if bi > ai]
+            near = [bi for bi in near if np.hypot(*(xy[bi] - xy[ai])) >= self.min_m]
+            if not near:
+                continue
+            d, *_ = cn.shortest(cn.length, [cn.node_index[a.id]], mask=cn.drive_ok)
+            for bi in near:
+                b = nodes[bi]
+                straight = float(np.hypot(*(xy[bi] - xy[ai])))
+                net_d = d[0, cn.node_index[b.id]]
+                if np.isfinite(net_d) and net_d < straight * self.detour_ratio:
+                    continue
+                saved = (net_d if np.isfinite(net_d) else straight * 6) - straight
+                cand.append((-(saved * w[ai] * w[bi]), a, b))
+        cand.sort(key=lambda t: t[0])
+        self._ranked = (key, cand)
+        return cand
+
+    def propose(self, city, rng):
+        ok = []
+        for c in self._candidates(city):       # first few that do not cross a river or rail line
+            if not _crosses_barrier(city, c[1], c[2]):
+                ok.append(c)
+            if len(ok) >= 8:
+                break
+        pick = _pick_ranked(ok, rng)
+        return AddRoad(u=pick[1].id, v=pick[2].id, kind=self.kind) if pick else None
+
+
+@register("move", "guided_link")
+class GuidedLinkMove(_GuidedRoad):
+    """Missing local link: the worst-connected nearby pair of busy places."""
+
+
+@register("move", "guided_arterial")
+class GuidedArterialMove(_GuidedRoad):
+    """New arterial road, 1-4 km long, where the trip between the ends is a long detour today."""
+    kind, min_m, max_m, detour_ratio, busy_only = "arterial", 1000, 4000, 1.8, True

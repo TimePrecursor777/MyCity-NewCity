@@ -1,0 +1,18 @@
+# Guided moves (jobs and roads)
+
+Why plans moved homes but rarely jobs or roads: a run tries about 100 edits, but there are thousands of
+possible job moves and new roads. Random picks almost never repeat between seeds, so pruning and consensus
+keep only the home moves (a district's homes are a small enough menu for seeds to overlap).
+A single job move or new road is not weak: probing on 21 Dec (one edit at a time, loose accuracy)
+gave job moves -1.2 and +2.4..-6.7, new arterials -0.8 to +0.2, new links -0.9 to 0, home moves about -0.3 to +0.1.
+
+`python -m redrawn optimise BASE --guided ...` (same as `--districts` plus these moves):
+
+* `guided_district`: ranks every district-to-district move of homes or jobs with a cheap estimate (the
+  metrics that need no traffic run: density, jobs-and-homes balance, sprawl, limits), then picks from the best 8
+  (best most often). The estimate matched the full score within about 0.1 to 1.3 on 5 samples. Ranking takes ~6 s and is redone after each kept change.
+* `guided_arterial`, `guided_link`: rank candidate roads by detour saved times how busy both ends are
+  (about 20-40 s per ranking, redone when the road network changes), skip any that cross a river or rail line, pick from the best 8.
+
+The traffic model and pruning at full accuracy still decide what stays in the plan.
+Not yet measured: whether seeds now agree on jobs and roads. Run `scripts/run_seeds.sh "3 4 5 6" 20 100 --guided` on the PC, then `compare_plans.py`.

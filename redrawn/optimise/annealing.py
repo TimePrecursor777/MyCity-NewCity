@@ -27,6 +27,7 @@ from .objective import Objective, Score
 
 DEFAULT_MOVES = {"lanes": 1.0, "speed": 0.6, "new_link": 0.8, "close_road": 0.5, "move_people": 1.2}
 DISTRICT_MOVES = {"district": 3.0, "lanes": 0.5, "speed": 0.4, "new_link": 0.3, "close_road": 0.2}   # plan whole districts
+GUIDED_MOVES = {"guided_district": 3.0, "guided_arterial": 1.0, "guided_link": 1.0, "lanes": 0.3, "speed": 0.2, "close_road": 0.2}
 BOLD_MOVES = {**DEFAULT_MOVES, "new_arterial": 0.5, "relocate": 0.8}   # for "rebuild the city" runs
 
 
@@ -86,6 +87,9 @@ class Annealing:
         plan is re-scored against a baseline measured the same tight way.
         """
         rng = np.random.default_rng(self.seed)
+        for m in self.moves.values():
+            if hasattr(m, "bind"):
+                m.bind(objective)               # guided moves rank candidates with the objective's weights
         names = list(self.moves)
         p = np.array([self.move_weights[n] for n in names], float)
         p /= p.sum()
