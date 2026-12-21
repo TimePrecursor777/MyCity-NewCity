@@ -43,6 +43,8 @@ def set_procs(n) -> int:
     """Set how many cores the model may use (None/1 = one, "auto" = all). Returns the value in force."""
     global _procs
     _procs = _parse(n)
+    if _procs > 1 and "fork" not in mp.get_all_start_methods():
+        print("note: more than one core needs process forking (Linux, macOS or WSL2); running on 1 core.", flush=True)
     if _procs == 1:
         shutdown()
     return get_procs()
