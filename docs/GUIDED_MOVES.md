@@ -16,3 +16,10 @@ gave job moves -1.2 and +2.4..-6.7, new arterials -0.8 to +0.2, new links -0.9 t
 
 The traffic model and pruning at full accuracy still decide what stays in the plan.
 Not yet measured: whether seeds now agree on jobs and roads. Run `scripts/run_seeds.sh "3 4 5 6" 20 100 --guided` on the PC, then `compare_plans.py`.
+
+## Result of the first 4 guided seeds (3-6, 21 Dec, 100 attempts each)
+Jobs: each plan moves 25-30k jobs; per-zone job changes correlate +0.94 to +0.99 between seeds; 3 of 9 distinct job moves are in all 4 plans.
+Homes: seeds 4-6 match closely, seed 3 differs (+0.3 to +0.4). Scores -27.8 to -30.5 (not comparable to older runs: far more jobs move).
+Roads: **0 road changes accepted in any seed.** Road proposals were made but one change is kept per batch, and each job move gained 1 to 6.7 points while a road gained about 0.6 or less, so roads lost every batch.
+
+Fix: a second, roads-only stage (`--roads`, `scripts/road_stage.sh`) run from each seed's plan, and guided road moves now work down the ranked list without re-proposing the same road.

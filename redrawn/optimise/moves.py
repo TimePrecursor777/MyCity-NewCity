@@ -427,6 +427,7 @@ class _GuidedRoad(Move):
 
     def __init__(self):
         self._ranked = None
+        self._tried: set = set()
 
     def _candidates(self, city):
         net = city.network
@@ -465,16 +466,21 @@ class _GuidedRoad(Move):
                 cand.append((-(saved * w[ai] * w[bi]), a, b))
         cand.sort(key=lambda t: t[0])
         self._ranked = (key, cand)
+        self._tried = set()
         return cand
 
     def propose(self, city, rng):
         ok = []
-        for c in self._candidates(city):       # first few that do not cross a river or rail line
+        for c in self._candidates(city):       # first few untried ones that do not cross a river or rail line
+            if (c[1].id, c[2].id) in self._tried:
+                continue
             if not _crosses_barrier(city, c[1], c[2]):
                 ok.append(c)
             if len(ok) >= 8:
                 break
         pick = _pick_ranked(ok, rng)
+        if pick:
+            self._tried.add((pick[1].id, pick[2].id))   # work down the list rather than retry the same road
         return AddRoad(u=pick[1].id, v=pick[2].id, kind=self.kind) if pick else None
 
 
