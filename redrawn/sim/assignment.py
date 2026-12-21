@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from scipy.sparse.csgraph import dijkstra
+
+from ..core import parallel
 from ..core.network import CompiledNetwork
 from ..core.registry import register
 
@@ -41,17 +44,31 @@ def _bpr_integral(fft, flow, cap, alpha=0.15, beta=4.0):
 
 def all_or_nothing(cn: CompiledNetwork, cost: np.ndarray, origins: np.ndarray, od: np.ndarray,
                    dests: np.ndarray) -> np.ndarray:
-    """Load every OD pair onto its current shortest path. Returns arc flows."""
-    mask = cn.drive_ok
-    dist, pred, csr, arc_of = cn.shortest(cost, origins, mask=mask)
-    n = cn.n_nodes
+    """Load every OD pair onto its current shortest path. Returns arc flows.
+
+    Origins are independent, so with several cores (see core.parallel) they are split into
+    chunks that are searched and loaded in separate processes; the chunk flows are then added.
+    """
+    csr, arc_of = cn.graph(cost, cn.drive_ok)
+    n, n_arcs = cn.n_nodes, len(cost)
+    procs = parallel.get_procs()
+    if procs > 1 and len(origins) >= 2 * procs:
+        parts = parallel.split(len(origins), procs)
+        flows = parallel.map_chunks(_aon_chunk, [(csr, arc_of, origins[s], od[s], dests, n, n_arcs) for s in parts])
+        return np.sum(flows, axis=0)
+    return _aon_chunk(csr, arc_of, origins, od, dests, n, n_arcs)
+
+
+def _aon_chunk(csr, arc_of, origins, od, dests, n, n_arcs) -> np.ndarray:
+    """Shortest paths from `origins` and the arc flows from loading their rows of `od`."""
+    dist, pred = dijkstra(csr, directed=True, indices=origins, return_predecessors=True)
     # csr entries are sorted by (tail, head), so tail*n+head is a sorted key array
     rows = np.repeat(np.arange(n), np.diff(csr.indptr))
     keys = rows.astype(np.int64) * n + csr.indices
     if _load_tree_jit is not None:
         return _load_tree_jit(dist, pred.astype(np.int64), np.asarray(dests, np.int64),
-                              np.ascontiguousarray(od, dtype=np.float64), keys, arc_of.astype(np.int64), n, len(cost))
-    flow = np.zeros(len(cost))
+                              np.ascontiguousarray(od, dtype=np.float64), keys, arc_of.astype(np.int64), n, n_arcs)
+    flow = np.zeros(n_arcs)
     for k in range(len(origins)):
         p = pred[k]
         tree = np.flatnonzero(p >= 0)               # nodes with a parent in this origin's tree

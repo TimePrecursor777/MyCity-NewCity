@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from shapely.geometry import LineString  # noqa: E402
 
+from redrawn.core import parallel  # noqa: E402
 from redrawn.core.city import City  # noqa: E402
 from redrawn.sim.clock import DaySimulation  # noqa: E402
 from redrawn.sim.model import Evaluator  # noqa: E402
@@ -51,7 +52,9 @@ def main():
     ap.add_argument("--base", default=BASE)
     ap.add_argument("--plan", default=PLAN)
     ap.add_argument("--out", default="web/city3d/traffic.json")
+    ap.add_argument("--procs", default=None, help='CPU cores; hours run side by side ("auto" = all)')
     a = ap.parse_args()
+    parallel.set_procs(a.procs)
     base = City.load(a.base)
     zs = [z for z in base.zones.values() if z.kind != "external" and z.geom]
     xs = [p[0] for z in zs for p in z.geom]

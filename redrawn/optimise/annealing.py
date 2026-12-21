@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..core import parallel
 from ..core.changes import Change
 from ..core.city import City
 from ..core.registry import get, register
@@ -265,6 +266,7 @@ class Annealing:
 
 def _worker(conn, city, objective, ev, steps):
     """Child process: holds its own copy of the city and scores trial changes on request."""
+    parallel.set_procs(1)   # these workers are the parallelism; no pools inside them
     try:
         while True:
             msg = conn.recv()
@@ -299,6 +301,7 @@ class _Pool:
         if "fork" not in mp.get_all_start_methods():
             raise RuntimeError("--workers needs Linux or macOS process forking. On Windows, run inside "
                                "WSL2 (Ubuntu), or use --workers 1.")
+        parallel.shutdown()     # idle pool processes would be inherited by the workers
         ctx = mp.get_context("fork")
         self.conns, self.procs = [], []
         for _ in range(n):

@@ -12,7 +12,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.sparse.csgraph import dijkstra
 
+from ..core import parallel
 from ..core.city import City
 from ..core.network import CompiledNetwork, WALK_SPEED_MS
 from ..core.registry import get
@@ -88,7 +90,17 @@ class Evaluator:
     @staticmethod
     def _skim(cn, arc_seconds, origins, dests, mask) -> np.ndarray:
         w = np.where(np.isfinite(arc_seconds), arc_seconds, 1e9)
-        dist, *_ = cn.shortest(w, origins, mask=mask)
-        m = dist[:, dests] / 60.0
+        csr, _ = cn.graph(w, mask)
+        procs = parallel.get_procs()
+        if procs > 1 and len(origins) >= 2 * procs:
+            parts = parallel.split(len(origins), procs)
+            m = np.vstack(parallel.map_chunks(_skim_chunk, [(csr, origins[sl], dests) for sl in parts]))
+        else:
+            m = _skim_chunk(csr, origins, dests)
         m[m > 1e6] = np.inf
         return m
+
+
+def _skim_chunk(csr, origins, dests) -> np.ndarray:
+    """Travel minutes from `origins` to `dests` over the graph `csr`."""
+    return dijkstra(csr, directed=True, indices=origins)[:, dests] / 60.0
