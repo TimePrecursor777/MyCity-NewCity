@@ -18,7 +18,7 @@ def load(p):
     return json.load(gzip.open(p))
 
 
-def diff(base, plan):
+def diff(base, plan, base_city=None):
     bz = {z["id"]: z for z in base["zones"]}
     out = {"jobs": {}, "pop": {}, "roads": set(), "added": 0}
     for z in plan["zones"]:
@@ -35,7 +35,19 @@ def diff(base, plan):
             out["added"] += 1; out["roads"].add(("new", r["id"])); continue
         if any(r.get(k) != b.get(k) for k in ("lanes", "speed_kph", "kind", "oneway", "capacity_factor")):
             out["roads"].add(("chg", r["id"]))
+    out["district"] = district_net(base_city, plan)
     return out
+
+
+def district_net(c, plan):
+    """Net change in people and jobs per 2 km district (same blocks the optimiser's district moves use)."""
+    from redrawn.optimise.moves import districts
+    pz = {z["id"]: z for z in plan["zones"]}
+    res = {}
+    for name, zs in districts(c).items():
+        res[name + ":people"] = sum(pz[z.id]["population"] - z.population for z in zs if z.id in pz)
+        res[name + ":jobs"] = sum(pz[z.id]["jobs"] - z.jobs for z in zs if z.id in pz)
+    return {k: v for k, v in res.items() if abs(v) > 0.5}
 
 
 def jaccard(a, b):
@@ -73,8 +85,11 @@ def main(argv):
     logs = []
     if "--logs" in argv:
         i = argv.index("--logs"); logs = argv[i + 1:]; argv = argv[:i]
+    from redrawn.core.registry import load_builtins; load_builtins()
+    from redrawn.core.city import City
+    base_city = City.load(argv[0])
     base = load(argv[0]); names = [p.split("/")[-1].replace(".city.json.gz", "") for p in argv[1:]]
-    ds = [diff(base, load(p)) for p in argv[1:]]
+    ds = [diff(base, load(p), base_city) for p in argv[1:]]
     for n, d in zip(names, ds):
         print(f"{n}: {len(d['jobs'])} zones with job changes ({sum(abs(v) for v in d['jobs'].values()):,.0f} jobs moved), "
               f"{len(d['pop'])} zones with population changes ({sum(abs(v) for v in d['pop'].values()):,.0f} people), "
@@ -83,6 +98,8 @@ def main(argv):
         print(f"\n{names[i]} vs {names[j]}")
         print(f"  zones touched (jobs) Jaccard {jaccard(a['jobs'], b['jobs']):.2f}; (people) {jaccard(a['pop'], b['pop']):.2f}; roads {jaccard(a['roads'], b['roads']):.2f}")
         print(f"  correlation of job changes {corr(a['jobs'], b['jobs']):+.2f}; people {corr(a['pop'], b['pop']):+.2f}")
+        da, db = a["district"], b["district"]
+        print(f"  district net changes: correlation {corr(da, db):+.2f}, same direction {agree(da, db):.0%} of {names[i]}, {agree(db, da):.0%} of {names[j]}")
         print(f"  jobs moved in same direction in both: {agree(a['jobs'], b['jobs']):.0%} of {names[i]}, {agree(b['jobs'], a['jobs']):.0%} of {names[j]}")
     for n, l in zip(names, logs):
         items = log_plan(l)

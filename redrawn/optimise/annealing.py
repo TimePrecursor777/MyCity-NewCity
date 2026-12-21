@@ -26,6 +26,7 @@ from ..sim.model import Evaluator
 from .objective import Objective, Score
 
 DEFAULT_MOVES = {"lanes": 1.0, "speed": 0.6, "new_link": 0.8, "close_road": 0.5, "move_people": 1.2}
+DISTRICT_MOVES = {"district": 3.0, "lanes": 0.5, "speed": 0.4, "new_link": 0.3, "close_road": 0.2}   # plan whole districts
 BOLD_MOVES = {**DEFAULT_MOVES, "new_arterial": 0.5, "relocate": 0.8}   # for "rebuild the city" runs
 
 
