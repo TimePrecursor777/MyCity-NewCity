@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Run the rebuild optimiser for several seeds, one after another, each using all workers.
-# Usage: scripts/run_seeds.sh "3 4 5 6" [workers] [attempts] [extra optimise flags, e.g. --districts] [run dir]
+# Run the rebuild optimiser for several seeds, one after another, each using "auto" workers (all cores but ~6, at low priority; REDRAWN_RESERVE, REDRAWN_NICE override).
+# Usage: scripts/run_seeds.sh "3 4 5 6" [workers|auto|all] [attempts] [extra optimise flags, e.g. --districts] [run dir]
 # Logs and plans go to $RUNS/ (not committed). Safe to re-run after a crash: finished seeds are
 # skipped and an interrupted seed resumes from its checkpoint.
 set -u
-SEEDS=${1:?usage: run_seeds.sh "3 4 5 6" [workers] [attempts]}
-WORKERS=${2:-12}
+SEEDS=${1:?usage: run_seeds.sh "3 4 5 6" [workers|auto|all] [attempts]}
+WORKERS=${2:-auto}
 ATTEMPTS=${3:-100}
 EXTRA=${4:---rebuild}
 RUNS=${5:-runs}

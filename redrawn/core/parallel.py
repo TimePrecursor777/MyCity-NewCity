@@ -10,7 +10,12 @@ quietly runs on one core):
 
 Off by default (1 core), so code that already runs inside worker processes never nests pools.
 Turn on with `set_procs(n)`, `--procs N` on the command line, or the REDRAWN_PROCS environment
-variable (a number, or "auto" for every core).
+variable (a number, "auto" for every core except a reserve, or "all" for every core).
+
+Headroom: "auto" leaves cores free (see `auto_count`), so a long run does not pin the machine at
+100%. `low_priority()` also lowers the process priority (nice) so other programs stay responsive;
+forked workers inherit it. Overrides: REDRAWN_RESERVE=<cores to leave free, default 6 or 30%>,
+REDRAWN_NICE=<0-19, default 10; 0 = off>.
 """
 from __future__ import annotations
 
@@ -31,10 +36,31 @@ def cpu_count() -> int:
         return os.cpu_count() or 1
 
 
+def auto_count() -> int:
+    """Cores to use by default: all but a reserve (REDRAWN_RESERVE, default 6, but at most 30% of them)."""
+    n = cpu_count()
+    env = os.environ.get("REDRAWN_RESERVE")
+    reserve = int(env) if env not in (None, "") else min(6, max(1, round(n * 0.3)))
+    return max(1, n - max(0, reserve))
+
+
+def low_priority() -> int:
+    """Lower this process's priority (nice) so a long run leaves the machine usable. Returns the nice value."""
+    try:
+        want = int(os.environ.get("REDRAWN_NICE", "10"))
+        if want > 0 and hasattr(os, "nice"):
+            os.nice(max(0, want - os.nice(0)))
+        return os.nice(0) if hasattr(os, "nice") else 0
+    except (OSError, ValueError):
+        return 0
+
+
 def _parse(v) -> int:
     if v in (None, ""):
         return 1
-    if str(v).lower() in ("auto", "all", "max"):
+    if str(v).lower() == "auto":
+        return auto_count()
+    if str(v).lower() in ("all", "max"):
         return cpu_count()
     return max(1, min(int(v), cpu_count()))
 
