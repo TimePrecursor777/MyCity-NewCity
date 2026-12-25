@@ -125,3 +125,32 @@ def test_district_move_conserves_totals_and_reverts(small_city):
     assert abs(sum(z.population + z.jobs for z in small_city.zones.values()) - sum(a + b for a, b in before.values())) < 1e-6
     ch.revert(small_city)
     assert {z.id: (z.population, z.jobs) for z in small_city.zones.values()} == before
+
+
+def test_guided_moves_rank_and_repeat(small_city):
+    """Guided moves propose from a short ranked list, so different seeds repeat the same changes."""
+    import numpy as np
+    from redrawn.optimise.moves import GuidedDistrictMove, GuidedLinkMove, districts
+    from redrawn.optimise.objective import Objective, REBUILD_WEIGHTS
+    from redrawn.sim.model import Evaluator
+    obj = Objective(weights=dict(REBUILD_WEIGHTS))
+    obj.set_baseline(small_city, Evaluator.for_city(small_city, 1e-2))
+    mv = GuidedDistrictMove()
+    mv.bind(obj)
+    mv._cache = ((id(small_city), len(small_city.zones)), districts(small_city, size_m=500, min_zones=1))
+    picks = set()
+    for seed in range(12):
+        ch = mv.propose(small_city, np.random.default_rng(seed))
+        if ch is not None:
+            picks.add((ch.what, ch.src_name, ch.dst_name, ch.amount))
+    assert picks and len(picks) <= 8 * 2          # at most the shortlists (8 homes + 8 jobs)
+    ranked = mv._ranked[1]
+    assert ranked["jobs"] == sorted(ranked["jobs"], key=lambda t: t[0])
+    before = {z.id: (z.population, z.jobs) for z in small_city.zones.values()}
+    ch = ranked["jobs"][0][1]
+    ch.apply(small_city); ch.revert(small_city)
+    assert {z.id: (z.population, z.jobs) for z in small_city.zones.values()} == before
+    link = GuidedLinkMove()
+    link.min_m, link.max_m = 50, 5000
+    ch = link.propose(small_city, np.random.default_rng(0))   # may be None on a well-connected toy city
+    assert ch is None or ch.u != ch.v

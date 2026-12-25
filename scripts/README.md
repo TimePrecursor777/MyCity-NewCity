@@ -9,6 +9,8 @@
 | `compare_plans.py` | Diff optimiser plans from different seeds against the baseline: overlap of zones and roads touched, direction agreement, and whether each logged change has a reason (`scripts/compare_plans.py BASE PLAN1 PLAN2 --logs LOG1 LOG2`) |
 | `refine_consensus.sh` | Optimise from a consensus plan with several seeds, then combine, score and compare the refined plans (about 30 min per seed) |
 | `consensus_variants.py` | Score several consensus rules (agreement level, shrunk or full average) on the same seed plans in one go; run in WSL, about 5 min per rule |
+| (optimise `--guided`) | not a script: `scripts/run_seeds.sh "3 4 5 6" 20 100 --guided` runs seeds with guided job and road moves, see `docs/GUIDED_MOVES.md` |
+| `road_stage.sh` | Second stage for guided plans: road-only search (`--roads`) from each seed's plan (`scripts/road_stage.sh "3 4 5 6" 12 60 runs/guided`) |
 | `export_3d.py` | Export Hamilton and an optimiser plan to JSON for the 3D viewer in `web/city3d/` |
 | `export_terrain.py` | Add a terrain height grid (AWS terrain tiles) to the 3D viewer data; run after `export_3d.py` |
 | `export_buildings.py` | Download all Hamilton building outlines from OpenStreetMap and write `web/city3d/buildings.json` for the 3D viewer, estimating heights where none are recorded (`--offline` reuses the saved extract) |
