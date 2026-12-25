@@ -52,6 +52,8 @@ def main(argv=None):
                    help="traffic accuracy while searching (looser = faster; 1e-2 is ~2x faster). "
                         "The final plan is always re-checked at full accuracy when this is above 1e-3")
     s.add_argument("--districts", action="store_true", help="plan whole districts (blocks of about 2 km) instead of single zones; scores a compact, mixed city like --rebuild")
+    s.add_argument("--guided", action="store_true", help="like --districts, but job moves and new roads are picked from a ranked shortlist so seeds agree on them")
+    s.add_argument("--roads", action="store_true", help="second stage: only guided road moves (start from a --guided plan, same weights), so road changes are not outcompeted by big job moves")
     s.add_argument("--min-gain", type=float, default=0.02, help="a change must improve the score by at least this much at full accuracy to stay in the plan")
     s.add_argument("--out")
     s = sub.add_parser("day"); s.add_argument("city"); s.add_argument("--roadworks", nargs="*", default=[])
@@ -91,12 +93,14 @@ def main(argv=None):
         _print_scores(res); return 0
     if a.cmd == "optimise":
         from .optimise.objective import Objective, DEFAULT_WEIGHTS, REBUILD_WEIGHTS
-        from .optimise.annealing import BOLD_MOVES, DISTRICT_MOVES
+        from .optimise.annealing import BOLD_MOVES, DISTRICT_MOVES, GUIDED_MOVES, ROAD_MOVES
+        a.guided = a.guided or a.roads
+        a.districts = a.districts or a.guided
         a.rebuild = a.rebuild or a.districts
         a.bold = a.bold or a.rebuild
         w = json.loads(a.weights) if a.weights else dict(REBUILD_WEIGHTS if a.rebuild else DEFAULT_WEIGHTS)
         obj = Objective(weights=w, budget_nzd=a.budget * 1e6)
-        opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed, min_gain=a.min_gain, moves=DISTRICT_MOVES if a.districts else (BOLD_MOVES if a.bold else None),
+        opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed, min_gain=a.min_gain, moves=ROAD_MOVES if a.roads else GUIDED_MOVES if a.guided else DISTRICT_MOVES if a.districts else (BOLD_MOVES if a.bold else None),
                                                     workers=a.workers, checkpoint=a.checkpoint, resume=a.resume)
 
         def prog(i, n, cur, best):
