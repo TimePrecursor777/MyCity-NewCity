@@ -58,14 +58,25 @@ Full-accuracy runs (equilibrium gap 1e-4). "Council roads" is the first
 calibration; "+ OSM and NZTA" adds the OpenStreetMap roads, lanes and
 roundabouts, NZTA state highway counts and through traffic, then recalibrates.
 
-| Check | Before calibration (SA2 zones) | Calibrated, council roads | Calibrated, + OSM and NZTA | Common target |
-|---|---|---|---|---|
-| Count sites | 620 | 620 | 650 | |
-| Count sites with GEH < 5 | 16% | 26% (held-back 27%) | 26% (held-back 27%) | ≥ 85% |
-| R² modelled vs counted | 0.47 | 0.53 | 0.52 | > 0.90 |
-| Total modelled ÷ counted | 1.26 | 0.98 | 1.02 | 0.95–1.05 |
-| Travel times within ±15% | 16% | 36% | 37% | ≥ 85% |
-| Median travel-time error | −31% | −14% | −13% | ≈ 0% |
+| Check | Before calibration (SA2 zones) | Calibrated, council roads | Calibrated, + OSM and NZTA | Stored baseline, re-run December 2026 | Common target |
+|---|---|---|---|---|---|
+| Count sites | 620 | 620 | 650 | 519 | |
+| Count sites with GEH < 5 | 16% | 26% (held-back 27%) | 26% (held-back 27%) | 30% (held-back 30%) | ≥ 85% |
+| R² modelled vs counted | 0.47 | 0.53 | 0.52 | 0.59 (held-back 0.59) | > 0.90 |
+| Total modelled ÷ counted | 1.26 | 0.98 | 1.02 | 1.05 (held-back 1.03) | 0.95–1.05 |
+| Travel times within ±15% | 16% | 36% | 37% | 35% | ≥ 85% |
+| Median travel-time error | −31% | −14% | −13% | −16% | ≈ 0% |
+
+The "Stored baseline, re-run December 2026" column is not directly comparable
+with the three before it. It re-runs the committed baseline
+(`hamilton_2023_baseline.city.json.gz`, no extra parameters applied) against the
+count set the code now builds, which has 519 sites instead of 650 (counts
+before 2021 are dropped and NZTA sites are matched differently), and at
+equilibrium gap 1e-3 instead of 1e-4. The earlier 650-site figures used a
+different count set, so differences between the columns are partly the sites
+compared, not the model. By road type on the 519 sites (modelled ÷ counted):
+arterial 0.90, collector 1.07, local 0.84, motorway 1.24, trunk 1.43. Trunk and
+motorway sites are still over-estimated and local roads under-estimated.
 
 Overall traffic is the right size, and held-back sites score as well as the
 ones used for tuning, so the model is not memorising the data. But
