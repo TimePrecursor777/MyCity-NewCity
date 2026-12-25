@@ -15,7 +15,7 @@
 | `export_terrain.py` | Add a terrain height grid (AWS terrain tiles) to the 3D viewer data; run after `export_3d.py` |
 | `export_buildings.py` | Download all Hamilton building outlines from OpenStreetMap and write `web/city3d/buildings.json` for the 3D viewer, estimating heights where none are recorded (`--offline` reuses the saved extract) |
 | `measure_heights.py` | Measure building heights from the public 2025 LiDAR survey (about 1.2 GB, cached); then run `export_buildings.py --offline` |
-| `export_traffic.py` | Simulate a weekday hour by hour (today and a plan) for the viewer's Traffic view; slow (20-30 min), resumable |
+| `export_traffic.py` | Simulate a weekday hour by hour (today and one or more plans, `--plan` repeatable, plans already in traffic.json are kept) for the viewer's Traffic view; slow (20-30 min per plan), resumable |
 | `consensus_plan.py` | Combine several seeds' plans: keep a zone's change only if a majority of plans agree on its direction, conserve totals, score at full accuracy (`scripts/consensus_plan.py BASE OUT PLAN1 PLAN2 ...`) |
 | `score_plan.py` | Score plan cities against the baseline at full accuracy (`scripts/score_plan.py BASE PLAN...`), for plans optimised from different starting cities |
 | `update_viewer_plans.sh` | Put several plans (e.g. seed 1 and the consensus plan) into the 3D viewer's plan picker: `scripts/update_viewer_plans.sh "Seed 1=data/hamilton/plan_rebuild_seed1.city.json.gz" "Consensus plan=runs/consensus.city.json.gz"`; traffic for a plan needs `export_traffic.py --plan` |

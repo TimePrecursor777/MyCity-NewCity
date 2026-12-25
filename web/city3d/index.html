@@ -334,6 +334,8 @@ ul.changes button:hover { background: var(--bg); }
   // the plan's traffic is only valid for the plan it was simulated for (older files carry no tag: the first plan)
   function planTraffic() {
     var T = DATA.traffic; if (!T || !T.plan) return null;
+    if (T.plans && DATA.plan.tag && T.plans[DATA.plan.tag]) return T.plans[DATA.plan.tag];
+    if (T.plans && DATA.plan.tag) return null;
     var tag = T.planTag || (DATA.plans && DATA.plans[0] && DATA.plans[0].tag);
     return !tag || !DATA.plan.tag || tag === DATA.plan.tag ? T.plan : null;
   }
