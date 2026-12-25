@@ -5,7 +5,7 @@
 | `quick_bench.py` | Fast benchmark of a city with given parameters (compare model variants) |
 | `calibrate_run.py` | Calibration run writing results JSON; run detached with `nohup setsid` |
 | `wait_for.sh` | Background waiter: returns when a log shows a pattern or the process ends |
-| `run_seeds.sh` | Run the rebuild optimiser for several seeds in turn (`scripts/run_seeds.sh "3 4 5 6" 12`); resumable, writes to `runs/` |
+| `run_seeds.sh` | Run the rebuild optimiser for several seeds in turn (`scripts/run_seeds.sh "3 4 5 6"`; workers default to "auto": all cores but ~6, low priority; set `REDRAWN_RESERVE` or `REDRAWN_NICE=0` to change); resumable, writes to `runs/` |
 | `compare_plans.py` | Diff optimiser plans from different seeds against the baseline: overlap of zones and roads touched, direction agreement, and whether each logged change has a reason (`scripts/compare_plans.py BASE PLAN1 PLAN2 --logs LOG1 LOG2`) |
 | `refine_consensus.sh` | Optimise from a consensus plan with several seeds, then combine, score and compare the refined plans (about 30 min per seed) |
 | `consensus_variants.py` | Score several consensus rules (agreement level, shrunk or full average) on the same seed plans in one go; run in WSL, about 5 min per rule |

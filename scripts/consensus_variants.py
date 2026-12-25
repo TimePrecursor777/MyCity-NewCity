@@ -8,6 +8,8 @@ saved as OUTDIR/consensus_k<K>_<share|full>.city.json.gz. Picking the best rule 
 choice made on the same data, so say which rule was used when reporting it.
 """
 import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from redrawn.core import parallel
 from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +33,8 @@ def one(job):
 
 
 def main(argv):
-    jobs = 1
+    parallel.low_priority()
+    jobs = max(1, parallel.auto_count())
     if "--jobs" in argv:
         i = argv.index("--jobs"); jobs = int(argv[i + 1]); argv = argv[:i] + argv[i + 2:]
     base_path, outdir, plans = argv[0], argv[1], argv[2:]

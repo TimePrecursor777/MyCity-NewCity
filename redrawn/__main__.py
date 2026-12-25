@@ -45,7 +45,8 @@ def main(argv=None):
     s.add_argument("--weights", help='JSON, e.g. {"vehicle_hours":1,"road_safety":2}')
     s.add_argument("--rebuild", action="store_true", help="score a compact, mixed city with short trips (implies --bold)")
     s.add_argument("--bold", action="store_true", help="also try new arterial roads and large suburb relocations")
-    s.add_argument("--workers", type=int, default=1, help="score this many changes at once (up to the CPU count)")
+    s.add_argument("--workers", default="1", help='score this many changes at once (up to the CPU count). "auto" = all cores but a reserve of ~6 '
+                   '(REDRAWN_RESERVE), "all" = every core')
     s.add_argument("--checkpoint", help="save progress here every 10 attempts so a crash loses little")
     s.add_argument("--resume", action="store_true", help="carry on from --checkpoint if it exists")
     s.add_argument("--gap", type=float, default=1e-3,
@@ -62,10 +63,12 @@ def main(argv=None):
     s.add_argument("--bd-zip", help="Stats NZ business demography zip (downloaded if missing)")
     s.add_argument("--refresh", action="store_true", help="re-download council data")
     for name in ("model", "optimise", "day"):
-        sub.choices[name].add_argument("--procs", default=None, help='CPU cores for traffic solves ("auto" = all; default 1, or REDRAWN_PROCS). '
+        sub.choices[name].add_argument("--procs", default=None, help='CPU cores for traffic solves ("auto" = all but a reserve of ~6, "all" = every core; default 1, or REDRAWN_PROCS). '
                                        'With optimise, also the cores used for the baseline and the final full-accuracy check')
     a = p.parse_args(argv)
     from .core import parallel
+    if a.cmd in ("model", "optimise", "day"):
+        parallel.low_priority()
     parallel.set_procs(getattr(a, "procs", None) or os.environ.get("REDRAWN_PROCS"))
     load_plugins()
 
@@ -101,7 +104,7 @@ def main(argv=None):
         w = json.loads(a.weights) if a.weights else dict(REBUILD_WEIGHTS if a.rebuild else DEFAULT_WEIGHTS)
         obj = Objective(weights=w, budget_nzd=a.budget * 1e6)
         opt = get("optimiser", "annealing")(iterations=a.iterations, seed=a.seed, min_gain=a.min_gain, moves=ROAD_MOVES if a.roads else GUIDED_MOVES if a.guided else DISTRICT_MOVES if a.districts else (BOLD_MOVES if a.bold else None),
-                                                    workers=a.workers, checkpoint=a.checkpoint, resume=a.resume)
+                                                    workers=parallel._parse(a.workers), checkpoint=a.checkpoint, resume=a.resume)
 
         def prog(i, n, cur, best):
             if i % 10 == 0 or i == n:

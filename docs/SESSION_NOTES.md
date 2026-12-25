@@ -22,7 +22,7 @@ and each plan explains what changed and why. See `docs/GOALS.md`.
 python -m redrawn optimise data/hamilton/hamilton_2023_baseline.city.json.gz \
   --iterations 100 --seed 1 --rebuild --workers N --gap 1e-2 --checkpoint ck.pkl --out plan.city.json.gz
 ```
-- `--workers N` needs Linux/macOS forking. On Windows use WSL2 (Ubuntu); the code raises a clear error otherwise. On the owner's PC (i7-14700, 8 fast + 12 efficiency cores) try N=12.
+- `--workers N` needs Linux/macOS forking. On Windows use WSL2 (Ubuntu); the code raises a clear error otherwise. On the owner's PC (i7-14700, 8 fast + 12 efficiency cores) use `--workers auto` (all cores but ~6, at nice 10; `REDRAWN_RESERVE=N` to leave N free, `REDRAWN_NICE=0` for full priority).
 - `--checkpoint FILE` saves every 10 attempts; add `--resume` to continue after a crash (same seed and attempt count).
 - `--gap 1e-2` searches with loose traffic accuracy, then re-checks the final plan at full accuracy (prints a warning if it is no longer an improvement).
 - One cold traffic solve of Hamilton takes about 113 s (47 iterations of 2.3 s: shortest paths 1 s, trip loading 1.2 s). Costs of changes are negligible.
