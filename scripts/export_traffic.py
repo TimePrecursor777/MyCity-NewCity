@@ -1,7 +1,10 @@
 #!/usr/bin/env python
 """Simulate a weekday hour by hour, today and under a plan, and export road traffic to the 3D viewer.
 
-Usage: python scripts/export_traffic.py [--plan PLAN.city.json.gz]
+Usage: python scripts/export_traffic.py [--plan PLAN.city.json.gz]...
+
+--plan can be repeated: every plan is simulated and kept under its file-name tag, and plans already in
+the output file are kept, so one run can add plans to what the viewer already has.
 
 Slow: one traffic solve per hour per scenario (about 20-30 minutes in all). Each finished
 scenario is kept in data/cache/, so a rerun carries on. Writes web/city3d/traffic.json.
@@ -50,7 +53,7 @@ def simulate(path, x0, y0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default=BASE)
-    ap.add_argument("--plan", default=PLAN)
+    ap.add_argument("--plan", action="append", default=None)
     ap.add_argument("--out", default="web/city3d/traffic.json")
     ap.add_argument("--procs", default=None, help='CPU cores; hours run side by side ("auto" = all)')
     a = ap.parse_args()
@@ -63,18 +66,34 @@ def main():
 
     out = {}
     Path("data/cache").mkdir(parents=True, exist_ok=True)
-    for name, path in (("today", a.base), ("plan", a.plan)):
+
+    def run(path):
         cache = Path("data/cache") / f"traffic_{Path(path).name.split('.')[0]}.json"
         if cache.exists() and cache.stat().st_mtime > Path(path).stat().st_mtime:
-            out[name] = json.loads(cache.read_text(encoding="utf-8"))
-            print(f"{name}: reusing {cache}")
-        else:
-            out[name] = simulate(path, x0, y0)
-            cache.write_text(json.dumps(out[name]), encoding="utf-8")
-    out["planTag"] = Path(a.plan).name.split(".")[0]
+            print(f"{path}: reusing {cache}")
+            return json.loads(cache.read_text(encoding="utf-8"))
+        res = simulate(path, x0, y0)
+        cache.write_text(json.dumps(res), encoding="utf-8")
+        return res
+
+    prev = {}
+    if Path(a.out).exists():
+        prev = json.loads(Path(a.out).read_text(encoding="utf-8"))
+    out["today"] = run(a.base)
+    plans = dict(prev.get("plans") or {})
+    if prev.get("plan") and prev.get("planTag"):
+        plans.setdefault(prev["planTag"], prev["plan"])      # files from before several plans were kept
+    tags = []
+    for path in a.plan or [PLAN]:
+        tag = Path(path).name.split(".")[0]
+        plans[tag] = run(path)
+        tags.append(tag)
+    out["plans"] = plans
+    out["planTag"] = tags[0]          # older viewers read these two
+    out["plan"] = plans[tags[0]]
     Path(a.out).write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
-    print(f"{a.out}: {Path(a.out).stat().st_size / 1e6:.1f} MB, "
-          f"{len(out['today']['roads'])} roads today, {len(out['plan']['roads'])} under the plan")
+    print(f"{a.out}: {Path(a.out).stat().st_size / 1e6:.1f} MB, {len(out['today']['roads'])} roads today, "
+          f"plans with traffic: {', '.join(plans)}")
 
 
 if __name__ == "__main__":
