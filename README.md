@@ -1,5 +1,11 @@
 # MyCity → NewCity (Redrawn)
 
+![Modelled weekday traffic over central Hamilton at 5 pm, with roads coloured by how full they are](docs/hamilton-traffic-5pm-central.jpg)
+
+*Modelled weekday traffic at 5 pm, for comparing options rather than predicting one road.
+Roads and buildings © OpenStreetMap contributors (ODbL). Building heights: LINZ and
+Waikato partners (CC BY 4.0).*
+
 A desktop program that models how a city works and searches for better
 layouts, from a single road to a whole suburb. It is built for Hamilton
 (Kirikiriroa), New Zealand, but works on any city with OpenStreetMap data.
